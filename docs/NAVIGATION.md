@@ -37,6 +37,9 @@ Klaviyo auf der Seite wirklich tut, wie getestet und deployt wird – und sie en
 - **Testen:** `npm test` (node:test, ohne Netz; seit 17.11.2026 auch `tests/systemone.test.mts`) · `npm run build`
   (≈1,5 s, braucht Netz für System One – sonst `SYSTEMONE_OFFLINE=1`) · Screenshots
   390/1440 px mit `scripts/shot.mjs` / `scripts/scroll-shot.mjs` (Pflicht laut `CLAUDE.md` bei visuellen Änderungen).
+- **Astro/Node (seit 23.11.2026):** Astro 7.4.13 (Sicherheits-Patches, vorher 7.0.7). Astro ≥ 7.4.5 verlangt **Node ≥ 22.23.4** – `npm run build`
+  bricht auf älterem Node (z. B. 22.17 auf dem Server) mit „Node.js … is not supported by Astro“ ab; der Docker-Build (`node:22-alpine`, floating)
+  erfüllt das. Lokal bauen: aktuelles Node 22.x nehmen. `npm test` läuft auch auf älterem Node.
 - **Ein Loop (seit 17.11.2026):** `~/claude-cloud/loops/roger-g-rebuild/` prüft stündlich System One und deployt bei
   Änderungen sowie einmal täglich aus GitHub `main` – **was auf `main` gepusht ist, geht also ohne weiteres Zutun live.**
   Uncommittete oder nur lokal committete Änderungen hier bleiben folgenlos, bis jemand pusht.
