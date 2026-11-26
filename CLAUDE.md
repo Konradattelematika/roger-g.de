@@ -129,3 +129,4 @@ nach jeder gespielten Show neu deployen.
   Finale Grafiken/Schriftzug vom Management stehen aus.
 - Ausgelieferter Code heißt bewusst neutral `abg…` (Klassen, Dateinamen, Selektoren) – der Tourname ist bis zum Vorverkaufsstart vertraulich.
 - Das Repo ist ÖFFENTLICH → nichts zu Abgeblasen pushen, bevor Konrad es freigibt.
+- Favicon: Seit 5f48d2e zeigt die Seite das Windrad-Favicon (favicon-abg.*, Umschaltung in Layout.astro mit derselben Bedingung wie der Hero). /favicon.ico ist noch das alte „RG“.
