@@ -2,7 +2,7 @@
 
 > **Stand 27.09.2026:** App eingerichtet (uuid `zk9l0fgnk0e9f5yqpyzqaa59`, Dockerfile, Domains roger-g.de + www,
 > live seit 08.08.2026). Schritt 4 trifft nicht zu: alle 7 Deploys bisher manuell, ein Push auf `main` löst nichts
-> aus → nach dem Push `POST https://coolify.jawollja.gmbh/api/v1/deploy?uuid=zk9l0fgnk0e9f5yqpyzqaa59`
+> aus → nach dem Push `POST https://coolify.jawollja.gmbh/api/v1/deploy?uuid=zk9l0fgnk0e9f5yqpyzqaa59&force=true` (force=true: sonst nimmt Docker den gecachten Build und System One wird nicht neu gelesen)
 > (Token in `~/claude-cloud/secrets/coolify-token`). Ablauf, Domains/TLS, nginx-Befunde: `docs/NAVIGATION.md` §9.
 > Die Go-Live-Checkliste unten ist abgearbeitet; was an den Rechtstexten offen ist, steht in `docs/NAVIGATION.md` §6.
 
