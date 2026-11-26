@@ -1,0 +1,397 @@
+---
+// Hero für die neue Tour „Abgeblasen" (seit 26.11.2026, Konrad: „Top-Thema ist die neue
+// Tour, alles weitere rückt in den Hintergrund"). index.astro nimmt ihn statt Hero.astro,
+// solange Abgeblasen kommende Termine hat – sonst bleibt der Try-Out-Hero.
+// Look wie der Termin-Abschnitt (.dates-section--abg): Himmelblau mit Körnung,
+// Regenbogenkante, Foto als schief aufgeklebter Sticker mit Windrad, Regenbogen-Schriftzug.
+// Foto + Schriftzug sind vorläufig (scripts/abg-motiv.mjs, AbgWordmark.astro) – finale
+// Grafiken kommen von Celler.
+// Animationen hängen an den data-hero-Attributen wie beim Try-Out-Hero (animations.ts).
+import AbgPinwheel from './AbgPinwheel.astro';
+import AbgWordmark from './AbgWordmark.astro';
+import { getShows } from '../data/shows';
+import { hasUpcoming, isPast, nextShow, nextShowLabel } from '../lib/dates';
+
+const { tryout, soFreunde, abgeblasen } = await getShows();
+const upcoming = abgeblasen.filter((d) => !d.cancelled && !isPast(d.date));
+const next = nextShow(upcoming);
+// Premiere = erste Show der Tour überhaupt; danach heißt die Zeile „Nächste Show"
+const isPremiere = !!next && abgeblasen.every((d) => Date.parse(d.date) >= Date.parse(next.date));
+const cityCount = new Set(upcoming.map((d) => d.city)).size;
+const startYear = next ? new Date(next.date).getFullYear() : null;
+
+// Zweitrangig: die laufenden Touren (Try Out, So Freunde) – nur verlinken, wenn dort noch was kommt
+const otherHref = hasUpcoming(tryout) ? '#termine' : hasUpcoming(soFreunde) ? '#so-freunde' : null;
+---
+
+<header class="hero hero-abg">
+  <div class="hero-abg-grain" aria-hidden="true"></div>
+  <div class="container hero-abg-inner">
+    <div class="hero-abg-top">
+      <p class="hero-abg-kicker" data-hero="kicker">Die neue Tour</p>
+      <h1 class="hero-abg-title">
+        <span class="display hero-abg-name" data-hero="name">Roger&nbsp;G.</span>
+        <span class="sr-only"> – Abgeblasen</span>
+      </h1>
+    </div>
+
+    <div class="hero-abg-stage" data-hero="stage">
+      <div class="hero-abg-photo">
+        <picture data-hero="media">
+          <source type="image/avif" srcset="/img/abg-motiv-480.avif 480w, /img/abg-motiv-768.avif 768w, /img/abg-motiv-900.avif 900w" sizes="(min-width: 900px) 44vw, calc(100vw - 2.5rem)" />
+          <source type="image/webp" srcset="/img/abg-motiv-480.webp 480w, /img/abg-motiv-768.webp 768w, /img/abg-motiv-900.webp 900w" sizes="(min-width: 900px) 44vw, calc(100vw - 2.5rem)" />
+          <img src="/img/abg-motiv-768.webp" width="900" height="600" loading="eager" fetchpriority="high"
+            alt="Roger G sitzt lachend auf einem Plastikstuhl vor einem Plattenbau, neben ihm steckt ein buntes Windrad im Rasen" />
+        </picture>
+      </div>
+      <AbgPinwheel class="hero-abg-pinwheel" />
+      <div class="burst hero-abg-burst" data-hero="sticker" aria-hidden="true">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <polygon
+            points="50,0 58,14 73,5 74,22 91,18 84,33 100,38 87,50 100,62 84,67 91,82 74,78 73,95 58,86 50,100 42,86 27,95 26,78 9,82 16,67 0,62 13,50 0,38 16,33 9,18 26,22 27,5 42,14"
+          />
+        </svg>
+        <span class="burst-label">
+          <span class="burst-big">Neu!</span>
+          {startYear && <span class="burst-small">Ab {startYear}</span>}
+        </span>
+      </div>
+    </div>
+
+    <div class="hero-abg-word" data-hero="line" aria-hidden="true">
+      <AbgWordmark gradId="abg-rainbow-hero" />
+    </div>
+
+    <div class="hero-abg-bottom">
+      <p class="hero-abg-copy" data-hero="sub">
+        <strong>Abgeblasen? <em>Von wegen.</em></strong>
+        Das neue Soloprogramm{cityCount > 1 ? ` – ${cityCount}\u00a0Städte` : ''}, Tickets gibt’s jetzt.
+      </p>
+      <div class="hero-abg-actions" data-hero="cta">
+        <a class="btn hero-abg-btn" href="#abgeblasen">Tickets für die neue Tour</a>
+        {otherHref && <a class="btn-ghost hero-abg-ghost" href={otherHref}>Try Out &amp; So Freunde</a>}
+      </div>
+      {next && (
+        <p class="hero-abg-next" data-hero="next">
+          {isPremiere ? 'Premiere' : 'Nächste Show'}&ensp;·&ensp;<strong>{nextShowLabel(next)}</strong>
+        </p>
+      )}
+    </div>
+  </div>
+
+  <svg class="star star--white hero-star" style="top: 7%; right: 8%; --star-size: 1.4rem" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12C7 11 11 7 12 0Z" />
+  </svg>
+  <svg class="star star--white hero-star hero-abg-star-desktop" style="top: 12%; left: 46%; --star-size: 1rem" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12C7 11 11 7 12 0Z" />
+  </svg>
+  <svg class="star star--white hero-star" style="bottom: 22%; right: 6%; --star-size: 1.8rem" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12C7 11 11 7 12 0Z" />
+  </svg>
+</header>
+
+<style>
+  /* ── Basis (mobile-first): ein geschlossener Screen bei 390 px ───── */
+  .hero-abg {
+    position: relative;
+    min-height: calc(100svh - var(--band-h));
+    display: grid;
+    overflow: clip;
+    isolation: isolate;
+    background:
+      radial-gradient(40rem 22rem at 85% -6%, rgb(255 255 255 / 0.32), transparent 70%),
+      linear-gradient(180deg, #3aabf0 0%, #2496e2 48%, #1673c4 100%);
+  }
+  /* Regenbogenkante oben wie im Termin-Abschnitt */
+  .hero-abg::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 7px;
+    background: var(--abg-rainbow);
+    z-index: 2;
+  }
+  .hero-abg-grain {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.22;
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+    background-image: var(--abg-grain);
+  }
+
+  .hero-abg .star {
+    filter: drop-shadow(0 0 8px rgb(255 255 255 / 0.7));
+  }
+
+  .hero-abg-inner {
+    display: grid;
+    grid-template-areas:
+      'top'
+      'stage'
+      'word'
+      'bottom';
+    align-content: space-between;
+    row-gap: 0.4rem;
+    padding-top: max(1.5rem, env(safe-area-inset-top));
+    padding-bottom: 1.5rem;
+  }
+
+  .hero-abg-top {
+    grid-area: top;
+    display: grid;
+    justify-items: start;
+    gap: 0.7rem;
+  }
+
+  /* „Die neue Tour" als Papier-Sticker */
+  .hero-abg-kicker {
+    rotate: -2deg;
+    background: var(--abg-paper);
+    color: var(--abg-sky-deep);
+    font-weight: 700;
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    padding: 0.6em 1em;
+    border-radius: 999px;
+    box-shadow: 0 6px 14px rgb(8 30 60 / 0.3);
+  }
+
+  .hero-abg-title {
+    font-size: clamp(2.4rem, 11vw, 4.4rem);
+  }
+  .hero-abg-name {
+    display: block;
+    color: #fff;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    text-shadow: 0 0.06em 0 rgb(8 30 60 / 0.35);
+  }
+
+  /* Foto wie ein schief aufgeklebter Sticker */
+  .hero-abg-stage {
+    grid-area: stage;
+    position: relative;
+    margin-top: 1.4rem;
+    rotate: -1.6deg;
+  }
+  .hero-abg-photo {
+    border: 6px solid var(--abg-paper);
+    border-radius: 20px;
+    background: var(--abg-paper);
+    box-shadow: 0 22px 44px rgb(8 30 60 / 0.38);
+    overflow: hidden;
+  }
+  .hero-abg-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: 14px;
+  }
+
+  .hero-abg-stage :global(.hero-abg-pinwheel) {
+    position: absolute;
+    width: clamp(4.6rem, 22vw, 9rem);
+    left: -0.9rem;
+    top: -2.2rem;
+    rotate: -8deg;
+    filter: drop-shadow(0 8px 10px rgb(8 30 60 / 0.35));
+    overflow: visible;
+  }
+
+  /* Sticker in Tour-Gelb statt Pink */
+  .hero-abg-burst {
+    position: absolute;
+    right: -0.6rem;
+    bottom: 18%;
+    --burst-size: 5.2rem;
+    rotate: 12deg;
+    filter: drop-shadow(0 6px 14px rgb(8 30 60 / 0.4));
+  }
+  .hero-abg-burst svg {
+    fill: #f9b51a;
+  }
+  .hero-abg-burst .burst-label {
+    color: var(--abg-navy);
+  }
+
+  /* Schriftzug überlappt die untere Fotokante (wie auf dem Plakat) */
+  .hero-abg-word {
+    grid-area: word;
+    position: relative;
+    z-index: 1;
+    margin: clamp(-2.6rem, -6vw, -1.4rem) -0.4rem 0;
+    rotate: -2deg;
+    line-height: 0;
+  }
+  .hero-abg-word :global(.abg-wordmark-svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 0.3rem 0 rgb(8 30 60 / 0.3));
+  }
+
+  .hero-abg-bottom {
+    grid-area: bottom;
+    display: grid;
+    gap: 0.9rem;
+    justify-items: start;
+    margin-top: 0.8rem;
+  }
+
+  .hero-abg-copy {
+    max-width: 34ch;
+    color: #fff;
+    font-size: var(--text-md);
+    line-height: 1.45;
+    text-shadow: 0 1px 0 rgb(8 30 60 / 0.25);
+  }
+  .hero-abg-copy strong {
+    display: block;
+    font-size: 1.2em;
+    margin-bottom: 0.15em;
+  }
+  .hero-abg-copy em {
+    font-style: normal;
+    background: var(--abg-paper);
+    color: var(--abg-sky-deep);
+    padding: 0.05em 0.35em;
+    border-radius: 0.3em;
+    text-shadow: none;
+    white-space: nowrap;
+  }
+
+  .hero-abg-actions {
+    display: grid;
+    justify-items: start;
+    gap: 0.9rem;
+  }
+  /* Haupt-CTA im Orange der Termin-Buttons */
+  .hero-abg-btn {
+    background: linear-gradient(90deg, #f9ad00, #f08a10);
+    color: var(--abg-navy);
+    box-shadow: 0 8px 18px rgb(150 70 0 / 0.35);
+  }
+  .hero-abg-btn:hover {
+    background: linear-gradient(90deg, #ffbb1f, #f79a22);
+    box-shadow: 0 12px 26px rgb(150 70 0 / 0.4);
+  }
+  .hero-abg-ghost {
+    font-size: var(--text-sm);
+    color: rgb(255 255 255 / 0.9);
+    text-decoration-color: rgb(255 255 255 / 0.5);
+  }
+  .hero-abg-ghost:hover {
+    color: #fff;
+    text-decoration-color: #f9b51a;
+  }
+
+  .hero-abg-next {
+    color: rgb(255 255 255 / 0.85);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .hero-abg-next strong {
+    color: #fff;
+  }
+
+  .hero-abg-star-desktop {
+    display: none;
+  }
+
+  /* ── Desktop: Typo links, Foto-Sticker rechts, Schriftzug greift ins Foto ── */
+  @media (min-width: 900px) {
+    .hero-abg-inner {
+      grid-template-columns: 0.9fr 1.1fr;
+      grid-template-areas:
+        'top stage'
+        'word stage'
+        'bottom stage';
+      align-content: center;
+      column-gap: var(--space-4);
+      row-gap: var(--space-2);
+      padding-block: var(--space-4);
+    }
+
+    .hero-abg-top {
+      align-self: end;
+    }
+    .hero-abg-kicker {
+      font-size: var(--text-sm);
+    }
+    .hero-abg-title {
+      font-size: clamp(3.4rem, 5.4vw, 5.6rem);
+    }
+
+    .hero-abg-stage {
+      align-self: center;
+      margin-top: 0;
+      rotate: 2deg;
+    }
+    /* Windrad unten links, damit es nicht mit dem Schriftzug kollidiert */
+    .hero-abg-stage :global(.hero-abg-pinwheel) {
+      left: -3.4rem;
+      top: 52%;
+      rotate: 6deg;
+    }
+    .hero-abg-burst {
+      --burst-size: 7.6rem;
+      right: -2.2rem;
+      top: -2.4rem;
+      bottom: auto;
+    }
+
+    /* Schriftzug ragt aus der linken Spalte bis ins Foto */
+    .hero-abg-word {
+      width: calc(100% + 3rem);
+      margin: 0;
+      align-self: center;
+    }
+
+    .hero-abg-bottom {
+      align-self: start;
+      margin-top: var(--space-1);
+      gap: var(--space-2);
+    }
+    .hero-abg-copy {
+      font-size: var(--text-lg);
+      line-height: 1.35;
+    }
+    .hero-abg-copy strong {
+      font-size: 1em;
+    }
+    .hero-abg-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-3);
+    }
+    .hero-abg-btn {
+      font-size: var(--text-lg);
+      padding: 0.75em 1.5em;
+      white-space: nowrap;
+    }
+    .hero-abg-ghost {
+      font-size: var(--text-md);
+    }
+    .hero-abg-star-desktop {
+      display: block;
+    }
+  }
+
+  /* Hohe Mobil-Screens: etwas mehr Luft */
+  @media (max-width: 899px) and (min-height: 800px) {
+    .hero-abg-inner {
+      padding-top: max(2.2rem, env(safe-area-inset-top));
+    }
+  }
+</style>

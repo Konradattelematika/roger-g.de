@@ -69,7 +69,9 @@ if (!prefersReducedMotion) {
     .from('[data-hero="sub"]', { y: 20, autoAlpha: 0, duration: 0.45 }, '-=0.25')
     .from(
       '[data-hero="cta"] > a',
-      { y: 18, autoAlpha: 0, duration: 0.4, stagger: 0.08 },
+      // clearProps: .btn hat eine CSS-Transition auf transform – sonst bleibt der Button
+      // mit verfälschtem Endwert (translateY 18px) stehen und der Hover-Effekt greift nicht
+      { y: 18, autoAlpha: 0, duration: 0.4, stagger: 0.08, clearProps: 'transform' },
       '-=0.25'
     );
   // „Nächste Show" fehlt, wenn keine Show mehr bevorsteht (Hero.astro) –
@@ -152,10 +154,11 @@ if (!prefersReducedMotion) {
       scrub: true,
     },
   });
-  heroScrub.to('.hero-inner', { yPercent: -12, autoAlpha: 0.25 }, 0);
+  heroScrub.to('.hero-inner, .hero-abg-inner', { yPercent: -12, autoAlpha: 0.25 }, 0);
   if (isDesktop) {
     heroScrub.to('[data-hero="stage"]', { yPercent: 10, rotate: 4.5 }, 0);
-  } else {
+  } else if (!document.querySelector('.hero-abg')) {
+    // nur beim Vollbild-Plakat; im Abgeblasen-Hero sitzt das Foto im Rahmen
     heroScrub.to('[data-hero="media"] img', { yPercent: -6 }, 0);
   }
 
@@ -170,11 +173,15 @@ if (!prefersReducedMotion) {
     });
     if (q('.abg-head').length) {
       // Abgeblasen-Kopf: Foto fällt wie ein Sticker rein, Windrad und Schriftzug poppen nach
+      // Kompakter Kopf (Hero zeigt die Tour schon groß) hat kein Foto/Windrad
+      if (q('.abg-photo').length) {
+        datesTl
+          .from(q('.abg-photo'), { y: 46, rotation: -7, autoAlpha: 0, duration: 0.6, ease: 'back.out(1.4)' })
+          .from(q('.abg-pinwheel'), { scale: 0, rotation: -120, transformOrigin: '50% 32%', duration: 0.5, ease: 'back.out(2)' }, '-=0.25')
+          .from(q('.abg-kicker'), { scale: 0, autoAlpha: 0, duration: 0.35, ease: 'back.out(2.2)' }, '<0.1');
+      }
       datesTl
-        .from(q('.abg-photo'), { y: 46, rotation: -7, autoAlpha: 0, duration: 0.6, ease: 'back.out(1.4)' })
-        .from(q('.abg-pinwheel'), { scale: 0, rotation: -120, transformOrigin: '50% 32%', duration: 0.5, ease: 'back.out(2)' }, '-=0.25')
-        .from(q('.abg-kicker'), { scale: 0, autoAlpha: 0, duration: 0.35, ease: 'back.out(2.2)' }, '<0.1')
-        .from(q('.abg-wordmark'), { scale: 0.7, y: 24, autoAlpha: 0, duration: 0.5, ease: 'back.out(1.8)' }, '-=0.3')
+        .from(q('.abg-wordmark'), { scale: 0.7, y: 24, autoAlpha: 0, duration: 0.5, ease: 'back.out(1.8)' }, q('.abg-photo').length ? '-=0.3' : 0)
         .from(q('.abg-intro'), { y: 18, autoAlpha: 0, duration: 0.4 }, '-=0.2');
     } else {
       datesTl
@@ -219,17 +226,27 @@ if (!prefersReducedMotion) {
   // ── Windrad (Abgeblasen): dreht nur im Viewport, Scrollen „pustet“ es an ──
   gsap.utils.toArray<SVGGElement>('.abg-pinwheel-blades').forEach((blades) => {
     const spin = gsap.to(blades, { rotation: 360, svgOrigin: '0 0', duration: 6, ease: 'none', repeat: -1, paused: true });
-    ScrollTrigger.create({
-      trigger: blades.closest('section'),
+    // Im Hero erst nach dem Intro drehen – sonst kostet das Dauerdrehen beim Laden
+    // ~300 ms Main-Thread (Lighthouse-TBT, gemessen 26.11.2026)
+    let ready = !blades.closest('header');
+    const st = ScrollTrigger.create({
+      trigger: blades.closest('section, header'),
       start: 'top bottom',
       end: 'bottom top',
-      onToggle: (self) => (self.isActive ? spin.play() : spin.pause()),
+      onToggle: (self) => (self.isActive && ready ? spin.play() : spin.pause()),
       onUpdate: (self) => {
+        if (!ready) return;
         const boost = gsap.utils.clamp(1, 9, 1 + Math.abs(self.getVelocity()) / 250);
         gsap.to(spin, { timeScale: boost, duration: 0.2, overwrite: true });
         gsap.to(spin, { timeScale: 1, duration: 1.8, delay: 0.25, ease: 'power2.out' });
       },
     });
+    if (!ready) {
+      intro.eventCallback('onComplete', () => {
+        ready = true;
+        if (st.isActive) spin.play();
+      });
+    }
   });
 
   // ── Generische Scroll-Reveals ──────────────────────────────────

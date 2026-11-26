@@ -3,7 +3,7 @@
 // der Inhalt steht sinngemäß bereits im Hero/Copy.
 // Für den nahtlosen Loop wird die Item-Liste zweimal gerendert (translateX -50%).
 import { getShows } from '../data/shows';
-import { hasUpcoming } from '../lib/dates';
+import { hasUpcoming, isPast, nextShow, nextShowLabel } from '../lib/dates';
 
 interface Props {
   /** Rotation des Bands, z. B. "-1.2deg" (Default) oder "1deg" */
@@ -12,8 +12,22 @@ interface Props {
 const { rotate = '-1.2deg' } = Astro.props;
 const { tryout: tourDates, abgeblasen } = await getShows();
 
-const items = [
-  ...(hasUpcoming(abgeblasen) ? ['Neue Tour: Abgeblasen'] : []),
+// Sobald die neue Tour kommende Termine hat (26.11.2026: „Top-Thema ist die neue Tour"),
+// gehört das Band ganz ihr – weißes Tape im Abgeblasen-Look statt Pink.
+const hasAbg = hasUpcoming(abgeblasen);
+const abgUpcoming = abgeblasen.filter((d) => !d.cancelled && !isPast(d.date));
+const abgFirst = nextShow(abgUpcoming);
+// Premiere = erste Show der Tour überhaupt; danach heißt es „Nächste Show"
+const abgIsPremiere = !!abgFirst && abgeblasen.every((d) => Date.parse(d.date) >= Date.parse(abgFirst.date));
+const abgItems = [
+  'Neue Tour: Abgeblasen',
+  ...(abgFirst ? [`${abgIsPremiere ? 'Premiere' : 'Nächste Show'} ${nextShowLabel(abgFirst)}`] : []),
+  `${new Set(abgUpcoming.map((d) => d.city)).size} Städte`,
+  'Abgeblasen? Von wegen.',
+  'Tickets jetzt sichern',
+];
+
+const items = hasAbg ? abgItems : [
   'Try Out Tour 26',
   'Neues Material',
   'Null Sicherheitsnetz',
@@ -24,7 +38,7 @@ const items = [
 ];
 ---
 
-<div class="marquee" style={`--marquee-rotate: ${rotate}`} aria-hidden="true">
+<div class:list={['marquee', { 'marquee--abg': hasAbg }]} style={`--marquee-rotate: ${rotate}`} aria-hidden="true">
   <div class="marquee-track">
     {
       [0, 1].map(() =>

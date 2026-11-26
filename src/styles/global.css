@@ -319,3 +319,30 @@ a {
     animation: none;
   }
 }
+
+/* ── Abgeblasen (neue Tour): Farbwelt für Hero (HeroAbg) und Termin-Abschnitt ── */
+.dates-section--abg,
+.hero-abg {
+  --abg-sky: #2da3e8;
+  --abg-sky-deep: #1673c4;
+  --abg-navy: #0e2740;
+  --abg-paper: #f7f6f2;
+  --abg-rainbow: linear-gradient(90deg, #f9ad00 0%, #ee8a10 24%, #e24a2c 46%, #b84a66 62%, #6a78c6 78%, #398ffa 100%);
+  --abg-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Laufband im Abgeblasen-Look (Marquee theme="abg"): weißes Tape, Regenbogen-Sterne */
+.marquee--abg {
+  background: #f7f6f2;
+  color: #0e2740;
+  box-shadow: 0 6px 24px rgb(8 30 60 / 0.3);
+}
+.marquee--abg .marquee-star {
+  fill: #f08a10;
+}
+.marquee--abg .marquee-star:nth-of-type(3n + 2) {
+  fill: #e24a2c;
+}
+.marquee--abg .marquee-star:nth-of-type(3n) {
+  fill: #398ffa;
+}
