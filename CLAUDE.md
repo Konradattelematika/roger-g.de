@@ -130,3 +130,4 @@ nach jeder gespielten Show neu deployen.
 - Ausgelieferter Code heißt bewusst neutral `abg…` (Klassen, Dateinamen, Selektoren) – der Tourname ist bis zum Vorverkaufsstart vertraulich.
 - Das Repo ist ÖFFENTLICH → nichts zu Abgeblasen pushen, bevor Konrad es freigibt.
 - Favicon: Seit 5f48d2e zeigt die Seite das Windrad-Favicon (favicon-abg.*, Umschaltung in Layout.astro mit derselben Bedingung wie der Hero). /favicon.ico ist noch das alte „RG“.
+- Vorverkauf: `tickets.onSaleDate` aus System One → `onSale` (TourDate). Liegt der Tag nach dem Build-Tag, zeigt die Karte „Vorverkauf ab …“ statt des Buttons (`presaleStart` in `src/lib/dates.ts`); Hero/Laufband/Kopf passen ihre Texte an. Umschalten macht der tägliche Rebuild ~00:07 Berlin – System One nennt keine Uhrzeit (VVK 27.11.2026 laut hb erst 12 Uhr).
