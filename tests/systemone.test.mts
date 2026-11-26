@@ -539,3 +539,12 @@ test('loadShows: SYSTEMONE_FIXTURE liest die Testdaten-Datei – ohne Abruf, mit
   assert.equal(calls.n, 0);
   assert.match(warnings[0], /FIXTURE/);
 });
+
+test('mapShow: VVK-Start aus tickets.onSaleDate als Kalendertag, kaputte Werte ignoriert', () => {
+  const on = mapShow(raw({ day: '2027-10-28', city: 'Osnabrück', tickets: { url: 'https://www.ticketmaster.de/event/x', onSaleDate: '2026-11-27T00:00:00Z', soldOut: false } }));
+  assert.equal(on?.onSale, '2026-11-27');
+  const none = mapShow(raw({ day: '2027-10-28', city: 'Osnabrück' }));
+  assert.equal(none?.onSale, undefined);
+  const bad = mapShow(raw({ day: '2027-10-28', city: 'Osnabrück', tickets: { url: null, onSaleDate: 'TBA', soldOut: false } }));
+  assert.equal(bad?.onSale, undefined);
+});

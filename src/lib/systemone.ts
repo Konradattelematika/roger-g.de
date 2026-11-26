@@ -140,6 +140,9 @@ export function mapShow(raw: SystemOneShow, artistId = SYSTEMONE_ARTIST_ID): Api
   if (clean(raw.venue?.postalCode)) show.postalCode = clean(raw.venue?.postalCode);
   if (country && country !== 'DE') show.country = country;
   if (/^https?:\/\//i.test(url)) show.ticketUrl = url;
+  // onSaleDate kommt wie date.value als „Kalendertag um 00:00Z" (z. B. 2026-11-27T00:00:00Z)
+  const onSale = clean(raw.tickets?.onSaleDate).slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(onSale)) show.onSale = onSale;
   if (raw.tickets?.soldOut) show.soldOut = true;
   if (cancelled) show.cancelled = true;
   return show;

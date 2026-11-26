@@ -1,6 +1,6 @@
 ---
 import type { TourDate } from '../data/tour';
-import { machineDate, posterDate, splitByPast } from '../lib/dates';
+import { machineDate, posterDate, presaleStart, splitByPast } from '../lib/dates';
 
 interface Props {
   /** Anker-ID der Sektion, z. B. "termine" */
@@ -66,6 +66,7 @@ const jsonLd = {
     offers: {
       '@type': 'Offer',
       ...(d.ticketUrl ? { url: d.ticketUrl } : {}),
+      ...(d.onSale ? { validFrom: d.onSale } : {}),
       availability: d.soldOut
         ? 'https://schema.org/SoldOut'
         : 'https://schema.org/InStock',
@@ -104,7 +105,12 @@ const jsonLd = {
             <span class="date-city">{d.city}</span>
             <span class="date-venue">{d.venue}</span>
           </div>
-          {!d.soldOut && !d.cancelled && d.ticketUrl ? (
+          {!d.soldOut && !d.cancelled && presaleStart(d) ? (
+            <p class="date-status date-status--presale">
+              <span class="date-presale-kicker">Vorverkauf ab</span>
+              <span class="date-label">{presaleStart(d)}</span>
+            </p>
+          ) : !d.soldOut && !d.cancelled && d.ticketUrl ? (
             <a class="btn date-btn" href={d.ticketUrl} target="_blank" rel="noopener">
               Tickets für {d.city}
             </a>
@@ -276,6 +282,18 @@ const jsonLd = {
     text-transform: uppercase;
   }
 
+  /* „Vorverkauf ab 27.11.2026" (System One onSaleDate, solange der VVK noch nicht läuft) */
+  .date-presale-kicker {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.75;
+  }
+  .date-status--presale {
+    margin-top: var(--space-1);
+  }
+
   /* Mobil: Ticket-Button volle Breite → klare Tap-Fläche */
   .date-btn {
     justify-self: stretch;
@@ -297,6 +315,11 @@ const jsonLd = {
     .date-status {
       justify-items: end;
       text-align: right;
+    }
+    .date-status--presale,
+    .dates-section--abg .date-status--presale {
+      justify-self: end;
+      margin-top: 0;
     }
     .date-row::after {
       top: auto;
@@ -371,6 +394,18 @@ const jsonLd = {
   }
   .dates-section--abg .date-venue {
     color: #44586c;
+  }
+  .dates-section--abg .date-status--presale {
+    justify-self: start;
+    background: rgb(22 115 196 / 0.1);
+    border: 2px dashed rgb(22 115 196 / 0.45);
+    border-radius: 14px;
+    padding: 0.55em 1.1em;
+    color: var(--abg-sky-deep);
+  }
+  .dates-section--abg .date-status--presale .date-label {
+    color: var(--abg-sky-deep);
+    font-size: 1.15rem;
   }
   .dates-section--abg .date-label {
     color: var(--abg-navy);

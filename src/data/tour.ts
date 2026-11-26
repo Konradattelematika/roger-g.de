@@ -39,6 +39,11 @@ export interface TourDate {
    * 20:00 – JSON-LD und `<time datetime>` geben das reine Datum aus (machineDate in dates.ts).
    */
   timeUnknown?: boolean;
+  /**
+   * Vorverkaufsstart als Kalendertag `YYYY-MM-DD` (kommt aus System One, tickets.onSaleDate).
+   * Liegt er nach dem Build-Tag, zeigt die Karte „Vorverkauf ab …" statt des Ticket-Buttons.
+   */
+  onSale?: string;
 }
 
 // ── Try Out Tour 26 (Haupttour dieser Seite) ──────────────────────

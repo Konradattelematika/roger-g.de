@@ -28,6 +28,22 @@ export function berlinDay(instant: Date | string, timeZone = BERLIN): string {
   return d.toLocaleDateString('sv-SE', { timeZone });
 }
 
+/**
+ * Vorverkauf noch nicht gestartet (Start liegt nach dem heutigen Berliner Tag) →
+ * Startdatum „27.11.2026", sonst null. Ab dem Starttag selbst gilt der VVK als offen
+ * (System One nennt nur den Tag, keine Uhrzeit). Build-Zeit → der tägliche Rebuild schaltet um.
+ */
+export function presaleStart(
+  show: Pick<TourDate, 'onSale'>,
+  now: Date = new Date(),
+  timeZone = BERLIN
+): string | null {
+  const day = show.onSale;
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day <= berlinDay(now, timeZone)) return null;
+  const [y, m, d] = day.split('-');
+  return `${d}.${m}.${y}`;
+}
+
 /** UTC-Offset von Europe/Berlin zu einem Zeitpunkt: `+01:00` (Winter) oder `+02:00` (Sommer). */
 export function berlinOffset(instant: Date | string, timeZone = BERLIN): string {
   const d = typeof instant === 'string' ? parseIso(instant) : instant;
