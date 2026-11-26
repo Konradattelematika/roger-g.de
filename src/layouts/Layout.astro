@@ -4,6 +4,8 @@ import '@fontsource/poppins/400.css';
 import '@fontsource/poppins/600.css';
 import '@fontsource/poppins/700.css';
 import '../styles/global.css';
+import { getShows } from '../data/shows';
+import { hasUpcoming } from '../lib/dates';
 
 interface Props {
   title: string;
@@ -15,6 +17,10 @@ interface Props {
 const { title, description, ogImage = '/og.jpg' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImageUrl = new URL(ogImage, Astro.site);
+// Neue Tour (26.11.2026): solange Abgeblasen kommende Termine hat, zeigen alle Seiten das
+// Windrad-Favicon (public/favicon-abg.svg + PNGs) und Himmelblau als Browserfarbe –
+// gleiche Bedingung wie der Hero in index.astro. Danach wieder das „RG"-Favicon.
+const hasAbg = hasUpcoming((await getShows()).abgeblasen);
 ---
 
 <!doctype html>
@@ -38,8 +44,21 @@ const ogImageUrl = new URL(ogImage, Astro.site);
     <meta property="og:image" content={ogImageUrl} />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <meta name="theme-color" content="#7a5069" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {
+      hasAbg ? (
+        <>
+          <meta name="theme-color" content="#2da3e8" />
+          <link rel="icon" type="image/svg+xml" href="/favicon-abg.svg" />
+          <link rel="icon" type="image/png" sizes="48x48" href="/favicon-abg-48.png" />
+          <link rel="apple-touch-icon" href="/apple-touch-icon-abg.png" />
+        </>
+      ) : (
+        <>
+          <meta name="theme-color" content="#7a5069" />
+          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        </>
+      )
+    }
 
     <!-- Klaviyo Onsite (company_id UXG8NH) -->
     <script is:inline async type="text/javascript" src="https://static.klaviyo.com/onsite/js/UXG8NH/klaviyo.js?company_id=UXG8NH"></script>
