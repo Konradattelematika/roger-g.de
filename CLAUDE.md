@@ -91,7 +91,7 @@ SplitText-Buchstaben-Intro, Parallax & orchestrierte Scroll-Sequenzen in
 
 Statischer Build (`npm run build` → `dist/`). Läuft als Coolify-App `roger-g.de`
 (Dockerfile: node:22-alpine baut, nginx:alpine liefert aus; Domains roger-g.de + www).
-Ein Push auf `main` deployt nicht sofort, ABER der Skript-Loop `roger-g-rebuild` (seit 17.11.2026, `docs/SYSTEMONE.md`)
+Deploy-Trigger immer mit `&force=true` (sonst Docker-Cache → System One wird nicht neu gelesen). Ein Push auf `main` deployt nicht sofort, ABER der Skript-Loop `roger-g-rebuild` (seit 17.11.2026, `docs/SYSTEMONE.md`)
 deployt stündlich bei System-One-Änderungen und einmal täglich – was auf `main` liegt, ist also spätestens am Folgetag live – Trigger und Ablauf in `docs/NAVIGATION.md` §9,
 Einrichtung in `DEPLOY.md`. Weil „Nächste Show"/„Vorbei" beim Build entschieden werden,
 nach jeder gespielten Show neu deployen.
@@ -112,8 +112,11 @@ nach jeder gespielten Show neu deployen.
   Links auf Terminanker deshalb über `hasUpcoming()` (`src/lib/dates.ts`) wählen – siehe `Hero.astro`, `About.astro`.
 - Die gespielten Termine bleiben in `src/data/tour.ts` (Städtezahl in Laufband/About, Archiv). `docs/NAVIGATION.md`
   beschreibt an einigen Stellen noch „Schon gespielt"/„Vorbei" – das gilt nicht mehr.
-- Sobald Abgeblasen kommende Termine hat, werben Hero-Kicker und Haupt-CTA („Tickets für die neue Tour") dafür.
-  Das Hero-Motiv bleibt das Try-Out-Plakat, bis die finalen Grafiken da sind (angefragt bei Celler).
+- Seit 26.11.2026 (Konrad: „Top-Thema ist die neue Tour, alles weitere rückt in den Hintergrund"): Hat Abgeblasen
+  kommende Termine, rendert `index.astro` statt `Hero.astro` den `HeroAbg.astro` (Tour-Look, Foto-Sticker, Windrad,
+  Schriftzug, Premiere-Zeile); Laufband wird weißes Abgeblasen-Tape, der Abschnittskopf `AbgeblasenHead` läuft `compact`
+  (ohne Foto), der Try-Out-Abschnitt heißt „Try Out Tour". Schriftzug/Windrad: `AbgWordmark.astro`/`AbgPinwheel.astro`.
+  Foto und Schriftzug bleiben vorläufig, bis die finalen Grafiken da sind (angefragt bei Celler).
 
 ## Abgeblasen (neue Tour, Stand 18.11.2026)
 
