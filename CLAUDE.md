@@ -138,8 +138,8 @@ nach jeder gespielten Show neu deployen.
 ## hb-Feedback (27.11.2026)
 
 - Keine laufenden Nummern mehr in den Terminkarten. Kontakt-Block `#kontakt` (`Contact.astro`) + Footer-Link verweisen
-  auf Rogers Team, aufgeteilt nach Zuständigkeit (`CONTACT_TEAMS` in `src/data/contact.ts`): hb stage GmbH (Live & Tour,
-  hb-stage.info/kontakt) und hb management (Presse/TV/Kooperationen, Formular mit Roger vorausgewählt) – kein eigenes Formular.
+  auf Rogers Team, aufgeteilt nach Zuständigkeit (`CONTACT_TEAMS` in `src/data/contact.ts`): hb management (Management & Presse) und hb stage (Booking & Tourneeleitung), Wortlaut + Tel. von Chris –
+  je Formular, Mail, Telefon; kein eigenes Formular.
 - Meta-Description bei aktiver neuer Tour aus den Daten (`abgDescription()` in `index.astro`), nur Abgeblasen.
 - Klaviyo lädt NUR nach Einwilligung (Zwei-Klick „Anmeldeformular laden" in `Signup.astro`, `window.rgLoadKlaviyo` in
   `Layout.astro`, Zustimmung in localStorage `rg-klaviyo`, Widerruf-Button auf `/datenschutz/`). Ohne Klick: keine
