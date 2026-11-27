@@ -143,5 +143,5 @@ nach jeder gespielten Show neu deployen.
 - Klaviyo lädt NUR nach Einwilligung (Zwei-Klick „Anmeldeformular laden" in `Signup.astro`, `window.rgLoadKlaviyo` in
   `Layout.astro`, Zustimmung in localStorage `rg-klaviyo`, Widerruf-Button auf `/datenschutz/`). Ohne Klick: keine
   Drittanbieter-Requests, keine Cookies (live geprüft). Nie wieder klaviyo.js direkt in den Head hängen.
-- Datenschutzerklärung neu (Stand 27.11.2026, beschreibt die echte Verarbeitung). Impressum unverändert und weiter
-  widersprüchlich (Geschäftsführer ohne Gesellschaft, Steuernummer öffentlich) → Entscheidung Konrad/Roger/hb.
+- Datenschutzerklärung neu (Stand 27.11.2026, beschreibt die echte Verarbeitung). Impressum (27.11.2026): Gregor Kurtz (Künstlername Roger G), Einzelunternehmer, E-Mail + Kontaktformular auf g-maltes.de
+  als zweiter Kontaktweg (§ 5 DDG). Steuernummer bleibt (Wunsch: wie g-maltes.de).
