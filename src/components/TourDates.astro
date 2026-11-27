@@ -96,7 +96,7 @@ const jsonLd = {
 
     <ol class="dates">
       {upcoming.map((d) => (
-        <li class:list={['date-row', { 'is-past': d.cancelled }]}>
+        <li class:list={['date-row', { 'is-past': d.cancelled }]} data-onsale={presaleStart(d)?.at}>
           <time class="date-when" datetime={machineDate(d)}>
             <span class="date-big">{posterDate(d.date).big}</span>
             <span class="date-meta">{posterDate(d.date).meta}</span>
@@ -106,10 +106,19 @@ const jsonLd = {
             <span class="date-venue">{d.venue}</span>
           </div>
           {!d.soldOut && !d.cancelled && presaleStart(d) ? (
-            <p class="date-status date-status--presale">
-              <span class="date-presale-kicker">Vorverkauf ab</span>
-              <span class="date-label">{presaleStart(d)}</span>
-            </p>
+            <Fragment>
+              <p class="date-status date-status--presale">
+                <span class="date-presale-kicker">Vorverkauf ab</span>
+                <span class="date-label">{presaleStart(d)!.date}</span>
+                <span class="date-presale-kicker">{presaleStart(d)!.time}</span>
+              </p>
+              {/* Button liegt schon bereit; das Skript unten blendet ihn zum VVK-Start ein */}
+              {d.ticketUrl && (
+                <a class="btn date-btn" href={d.ticketUrl} target="_blank" rel="noopener" hidden>
+                  Tickets für {d.city}
+                </a>
+              )}
+            </Fragment>
           ) : !d.soldOut && !d.cancelled && d.ticketUrl ? (
             <a class="btn date-btn" href={d.ticketUrl} target="_blank" rel="noopener">
               Tickets für {d.city}
@@ -128,6 +137,34 @@ const jsonLd = {
 </section>
 
 <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+{upcoming.some((d) => presaleStart(d)) && (
+  <script is:inline>
+    // VVK-Start pünktlich (auch ohne neuen Build): Karten mit data-onsale tauschen den Hinweis
+    // gegen den Ticket-Button, sobald die Zeit erreicht ist – beim Laden oder live per Timer.
+    (function () {
+      function flip() {
+        document.querySelectorAll('[data-onsale]').forEach(function (li) {
+          var at = Date.parse(li.getAttribute('data-onsale'));
+          var wait = at - Date.now();
+          if (wait > 0) {
+            if (wait < 864e5 && !li.dataset.onsaleTimer) li.dataset.onsaleTimer = String(setTimeout(flip, wait + 500));
+            return;
+          }
+          var hint = li.querySelector('.date-status--presale');
+          var btn = li.querySelector('.date-btn[hidden]');
+          if (btn) { btn.hidden = false; if (hint) hint.remove(); }
+          else if (hint) {
+            hint.querySelectorAll('.date-presale-kicker').forEach(function (k) { k.remove(); });
+            var label = hint.querySelector('.date-label');
+            if (label) label.textContent = 'Tickets bald';
+          }
+          li.removeAttribute('data-onsale');
+        });
+      }
+      flip();
+    })();
+  </script>
+)}
 </Fragment>
 )}
 
@@ -164,12 +201,6 @@ const jsonLd = {
     font-size: var(--text-xl);
   }
 
-  /* Zähler auf der Sektion, damit die Nummern über beide Listen
-     (kommend + „Schon gespielt") durchlaufen */
-  .dates-section {
-    counter-reset: showNr;
-  }
-
   .dates {
     list-style: none;
     padding: 0;
@@ -177,10 +208,11 @@ const jsonLd = {
     gap: var(--space-2);
   }
 
+  /* Laufende Nummern in der Kartenecke entfernt (27.11.2026, Wunsch hb management) */
+
   /* Plakat-Übersetzung: Datum in Pink-Bubble, Stadt/Venue in fettem Weiß.
      Karten wie schief aufgeklebte Sticker + Hover-Lift. */
   .date-row {
-    counter-increment: showNr;
     position: relative;
     display: grid;
     gap: var(--space-1);
@@ -206,18 +238,6 @@ const jsonLd = {
     border-color: rgb(232 144 198 / 0.65);
     background: rgb(255 255 255 / 0.13);
     box-shadow: 0 14px 34px rgb(47 26 41 / 0.35), 0 0 30px rgb(232 144 198 / 0.2);
-  }
-
-  /* Laufende Nummer als Watermark in der Kartenecke */
-  .date-row::after {
-    content: counter(showNr, decimal-leading-zero);
-    position: absolute;
-    top: 0.4rem;
-    right: 0.9rem;
-    font-family: var(--font-display);
-    font-size: 1.6rem;
-    color: rgb(255 255 255 / 0.14);
-    pointer-events: none;
   }
 
   .date-when {
@@ -321,13 +341,6 @@ const jsonLd = {
       justify-self: end;
       margin-top: 0;
     }
-    .date-row::after {
-      top: auto;
-      bottom: 0.3rem;
-      right: auto;
-      left: 0.9rem;
-      font-size: 1.3rem;
-    }
   }
 
   /* ───────── Variante abg (Abgeblasen) ─────────
@@ -377,9 +390,6 @@ const jsonLd = {
     border-color: transparent;
     background: var(--abg-paper);
     box-shadow: 0 18px 34px rgb(8 30 60 / 0.34);
-  }
-  .dates-section--abg .date-row::after {
-    color: rgb(14 39 64 / 0.13);
   }
   .dates-section--abg .date-big {
     color: var(--abg-sky-deep);

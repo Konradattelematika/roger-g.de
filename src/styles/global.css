@@ -168,6 +168,11 @@ a {
   box-shadow: 0 8px 28px rgb(232 144 198 / 0.5);
 }
 
+/* hidden-Attribut schlägt Klassen mit display (z. B. .btn) – für den VVK-Umschalter in TourDates */
+[hidden] {
+  display: none !important;
+}
+
 /* Nur für Screenreader sichtbar */
 .sr-only {
   position: absolute;

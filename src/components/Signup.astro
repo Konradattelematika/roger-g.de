@@ -1,5 +1,7 @@
 ---
 // Newsletter-/Warteliste-Anmeldung via Klaviyo Embedded Form (ID ULLBYj).
+// Seit 27.11.2026 Zwei-Klick: Klaviyo lädt erst nach „Anmeldeformular laden" (Einwilligung,
+// § 25 TDDDG); wer schon zugestimmt hat, bekommt das Formular direkt (localStorage, Layout.astro).
 // Der Klaviyo-Onsite-Loader (im Layout-Head) rendert den leeren
 // .klaviyo-form-* Div automatisch. Deshalb steht hier nur der Container +
 // Rahmen-Design – Formularinhalt/Styling kommt aus dem Klaviyo-Editor.
@@ -21,10 +23,26 @@
       </p>
     </div>
 
+    <!-- Zwei-Klick: Klaviyo lädt erst nach Klick (Layout.astro, window.rgLoadKlaviyo) -->
+    <div class="signup-consent" data-reveal>
+      <button type="button" class="btn signup-consent-btn" data-klaviyo-load>Anmeldeformular laden</button>
+      <p class="signup-consent-note">
+        Das Formular kommt von Klaviyo (USA). Mit dem Klick wird es geladen, dabei setzt Klaviyo ein
+        Cookie und überträgt Daten wie deine IP-Adresse. Details und Widerruf in der{' '}
+        <a href="/datenschutz/">Datenschutzerklärung</a>.
+      </p>
+    </div>
+
     <!-- Klaviyo Embedded Form – wird vom Onsite-Script befüllt -->
     <div class="klaviyo-form-ULLBYj signup-form"></div>
   </div>
 </section>
+
+<script is:inline>
+  document.querySelectorAll('[data-klaviyo-load]').forEach(function (b) {
+    b.addEventListener('click', function () { window.rgLoadKlaviyo && window.rgLoadKlaviyo(); });
+  });
+</script>
 
 <!-- Klaviyo injiziert das Formular clientseitig (ohne Astro-Scope) mit fester
      Breite (410px aus dem Editor) → mobil ragt es raus. Global einspannen. -->
@@ -36,6 +54,10 @@
   .klaviyo-form-ULLBYj * {
     max-width: 100% !important;
     box-sizing: border-box !important;
+  }
+  /* Nach der Zustimmung (Klasse am <html>, Layout.astro) verschwindet der Lade-Hinweis */
+  html.rg-klaviyo-on .signup-consent {
+    display: none;
   }
 </style>
 
@@ -79,5 +101,16 @@
      Item auf und ragt mobil rechts raus. */
   .signup-form {
     min-width: 0;
+  }
+
+  .signup-consent {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+  }
+  .signup-consent-note {
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
+    max-width: 36rem;
   }
 </style>

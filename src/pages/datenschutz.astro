@@ -1,49 +1,150 @@
 ---
+// Datenschutzerklärung. Neu gefasst am 27.11.2026: beschreibt, was die Seite tatsächlich
+// verarbeitet (Beleg: docs/NAVIGATION.md §5) – Hosting/Server-Logs, Klaviyo-Anmeldeformular
+// erst nach Einwilligung (Zwei-Klick, Layout.astro/Signup.astro) inkl. Google Fonts aus dem
+// Formular, externe Links (Tickets, hb management). Klaviyo-Angaben aus dem Klaviyo-DPA
+// (klaviyo.com/legal/dpa, Stand 11.09.2026: Klaviyo, Inc., Boston; DPF-selbstzertifiziert).
+// Verantwortlicher = Angaben aus dem Impressum (Entscheidung zu Anbieter/Anschrift offen,
+// docs/NAVIGATION.md §6). Fachliche Prüfung durch Anwalt/Generator empfohlen.
 import Layout from '../layouts/Layout.astro';
+import { HB_CONTACT_URL, HB_NAME } from '../data/contact';
 ---
 
 <Layout
-  title="Datenschutz | Roger G. – Try Out Tour 26"
-  description="Datenschutzerklärung der Try-Out-Tour-Seite von Roger G."
+  title="Datenschutz | Roger G."
+  description="Datenschutzerklärung der Website von Roger G. (roger-g.de): Hosting, Anmeldeformular, Cookies und deine Rechte."
 >
   <main class="section">
     <div class="container legal">
       <h1 class="display">Datenschutz</h1>
+      <p class="legal-date">Stand: 27. November 2026</p>
 
-      <h2>Verantwortlicher</h2>
+      <h2>1. Verantwortlicher</h2>
       <p>
         Roger G, Wertstraße 35, 18057 Rostock<br />
         E-Mail: <a href="mailto:info@g-maltes.de">info@g-maltes.de</a>
       </p>
 
-      <h2>Grundsätzliches</h2>
+      <h2>2. Überblick</h2>
       <p>
-        Diese Seite ist eine statische Info-Seite ohne Konto, Login oder
-        Tracking. Es werden keine Cookies gesetzt und keine Analyse-Tools
-        eingebunden. Schriften und Bilder werden von diesem Server selbst
-        ausgeliefert (kein Google Fonts o.&nbsp;ä.).
+        Diese Website informiert über Tourtermine von Roger G. Es gibt kein Kundenkonto und kein
+        eigenes Kontaktformular. Personenbezogene Daten verarbeiten wir nur in diesen Fällen:
+      </p>
+      <ul>
+        <li>beim Aufruf der Seite (technisch notwendige Server-Logs, Abschnitt 3),</li>
+        <li>wenn du das Anmeldeformular für Tour-News lädst und nutzt (Klaviyo, Abschnitt 4).</li>
+      </ul>
+      <p>
+        Schriften, Bilder und Skripte der Seite selbst kommen von unserem Server. Solange du das
+        Anmeldeformular nicht lädst, werden keine Cookies gesetzt und keine Daten an Dritte übertragen.
       </p>
 
-      <h2>Hosting</h2>
+      <h2>3. Hosting und Server-Logs</h2>
       <p>
-        Die Seite wird auf einem Server der Hetzner Online GmbH
-        (Industriestr. 25, 91710 Gunzenhausen, Deutschland) betrieben. Beim
-        Aufruf verarbeitet der Webserver technisch notwendige Daten –
-        insbesondere die IP-Adresse – in Server-Logs (Art. 6 Abs. 1 lit. f
-        DSGVO: sicherer und stabiler Betrieb). Die Logs werden nicht mit
-        anderen Datenquellen zusammengeführt.
+        Die Seite läuft auf einem Server der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen,
+        Deutschland. Beim Aufruf verarbeitet der Webserver technisch notwendige Daten: IP-Adresse, Datum
+        und Uhrzeit, aufgerufene Adresse, übertragene Datenmenge, Referrer sowie Browser- und
+        Betriebssystemangaben. Zweck ist die Auslieferung der Seite und ein sicherer, stabiler Betrieb.
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren Betrieb).
+        Die Logs werden nicht mit anderen Daten zusammengeführt und gelöscht, sobald sie für diesen Zweck
+        nicht mehr gebraucht werden.
       </p>
 
-      <h2>Ticketlinks</h2>
+      <h2>4. Anmeldeformular für Tour-News (Klaviyo)</h2>
       <p>
-        Ticket-Buttons führen zu externen Vorverkaufsstellen. Dort gelten die
-        Datenschutzbestimmungen des jeweiligen Anbieters.
+        Für Infos zu neuen Terminen, Zusatzshows und frei werdenden Tickets bieten wir ein
+        Anmeldeformular des Dienstes Klaviyo an (Klaviyo, Inc., 125 Summer Street, Floor 6, Boston,
+        MA 02111, USA). Das Formular wird <strong>erst geladen, wenn du auf „Anmeldeformular laden“
+        klickst</strong>. Mit diesem Klick willigst du ein, dass:
+      </p>
+      <ul>
+        <li>
+          das Klaviyo-Skript geladen wird. Dabei werden deine IP-Adresse und Browserangaben an Klaviyo
+          übertragen.
+        </li>
+        <li>
+          Klaviyo auf deinem Gerät das Cookie <code>__kla_id</code> (Laufzeit bis zu 400 Tage) sowie
+          Einträge im Browser-Speicher anlegt. Damit erkennt Klaviyo dein Gerät wieder und erfasst, welche
+          Seiten dieser Website du aufrufst und ob du das Formular abschickst.
+        </li>
+        <li>
+          das Formular Schriftarten bei Google nachlädt (Google Fonts, Google Ireland Limited, Gordon
+          House, Barrow Street, Dublin 4, Irland). Dabei wird deine IP-Adresse an Google übertragen.
+        </li>
+      </ul>
+      <p>
+        Deine Zustimmung merken wir uns in deinem Browser (Local Storage, Eintrag
+        <code>rg-klaviyo</code>), damit das Formular beim nächsten Besuch direkt erscheint. Rechtsgrundlage
+        ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).
+      </p>
+      <p>
+        Wenn du das Formular abschickst, speichert Klaviyo deine Angaben (Vorname, Stadt,
+        E-Mail-Adresse), damit wir dir Neuigkeiten zur Tour schicken können. Rechtsgrundlage ist ebenfalls
+        deine Einwilligung. Die Daten bleiben gespeichert, bis du dich abmeldest. Den Abmeldelink findest du
+        in jeder Mail.
+      </p>
+      <p>
+        Klaviyo verarbeitet die Daten in unserem Auftrag (Art. 28 DSGVO). Die Übermittlung in die USA
+        stützt sich auf den Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework, nach
+        dem Klaviyo zertifiziert ist (Art. 45 DSGVO), ergänzend auf die Standardvertragsklauseln der
+        EU-Kommission.
+      </p>
+      <p>
+        <strong>Widerruf:</strong> Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft
+        widerrufen. Ein Klick auf den Button löscht die gespeicherte Zustimmung und das Klaviyo-Cookie in
+        diesem Browser. Für die Abmeldung von den Mails nutze den Abmeldelink oder schreib uns.
+      </p>
+      <p>
+        <button type="button" class="btn legal-revoke" data-klaviyo-revoke>Einwilligung widerrufen</button>
+        <span class="legal-revoke-done" hidden>Erledigt – Klaviyo ist in diesem Browser abgeschaltet.</span>
       </p>
 
-      <p><a href="/">← Zurück zur Tour</a></p>
+      <h2>5. Links zu Ticketanbietern und zum Management</h2>
+      <p>
+        Ticket-Buttons führen zu externen Vorverkaufsstellen (z. B. Ticketmaster, Eventim, Spielstätten).
+        Für Anfragen verlinken wir auf das Kontaktformular unseres Managements, {HB_NAME} (Köln):
+        <a href={HB_CONTACT_URL} target="_blank" rel="noopener">hb-management.info</a>. Erst wenn du
+        einen solchen Link anklickst, verlässt du diese Seite. Dort gelten die Datenschutzbestimmungen des
+        jeweiligen Anbieters.
+      </p>
+
+      <h2>6. Deine Rechte</h2>
+      <p>
+        Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17),
+        Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen
+        Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Eine Einwilligung kannst du
+        jederzeit widerrufen (Art. 7 Abs. 3). Schreib uns dafür einfach an die oben genannte Adresse.
+        Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum
+        Beispiel beim Landesbeauftragten für Datenschutz und Informationsfreiheit Mecklenburg-Vorpommern.
+      </p>
+
+      <p><a href="/">← Zurück zur Startseite</a></p>
     </div>
   </main>
 </Layout>
+
+<script is:inline>
+  // Widerruf: Zustimmung + Klaviyo-Spuren in diesem Browser löschen (Cookie __kla_id, Speicher-Einträge)
+  document.querySelectorAll('[data-klaviyo-revoke]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      try {
+        localStorage.removeItem('rg-klaviyo');
+        ['klaviyoOnsite', '$referrer', '$last_referrer', 'kl-post-identification-sync'].forEach(function (k) {
+          localStorage.removeItem(k);
+        });
+        sessionStorage.removeItem('klaviyoPagesVisitCountV2');
+        sessionStorage.removeItem('klaviyoFormSubmit');
+      } catch (e) {}
+      var host = location.hostname;
+      ['', host, '.' + host].forEach(function (d) {
+        document.cookie = '__kla_id=; Max-Age=0; path=/' + (d ? '; domain=' + d : '');
+      });
+      var done = document.querySelector('.legal-revoke-done');
+      if (done) done.hidden = false;
+      setTimeout(function () { location.reload(); }, 1200);
+    });
+  });
+</script>
 
 <style>
   .legal {
@@ -53,10 +154,30 @@ import Layout from '../layouts/Layout.astro';
   }
   .legal h1 {
     font-size: var(--text-xl);
-    margin-bottom: var(--space-2);
+    margin-bottom: var(--space-1);
   }
   .legal h2 {
     font-size: var(--text-lg);
     margin-top: var(--space-2);
+  }
+  .legal ul {
+    display: grid;
+    gap: 0.4rem;
+    padding-left: 1.2rem;
+  }
+  .legal code {
+    font-size: 0.9em;
+    background: rgb(255 255 255 / 0.1);
+    padding: 0.05em 0.35em;
+    border-radius: 4px;
+  }
+  .legal-date {
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
+  }
+  .legal-revoke-done {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--ink-dim);
   }
 </style>

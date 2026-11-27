@@ -29,19 +29,38 @@ export function berlinDay(instant: Date | string, timeZone = BERLIN): string {
 }
 
 /**
- * Vorverkauf noch nicht gestartet (Start liegt nach dem heutigen Berliner Tag) →
- * Startdatum „27.11.2026", sonst null. Ab dem Starttag selbst gilt der VVK als offen
- * (System One nennt nur den Tag, keine Uhrzeit). Build-Zeit → der tägliche Rebuild schaltet um.
+ * Uhrzeit des Vorverkaufsstarts (Berlin). System One liefert nur den Tag (tickets.onSaleDate);
+ * hb management startet den VVK um 12 Uhr (Abgeblasen: „Presale startet am 27. November 2026
+ * um 12 Uhr", hb-stage.info, 26.11.2026).
+ */
+export const PRESALE_TIME = '12:00';
+
+export interface Presale {
+  /** „27.11.2026" */
+  date: string;
+  /** „12 Uhr" */
+  time: string;
+  /** Startzeitpunkt als ISO mit Berliner Offset – für den Umschalter im Browser (TourDates) */
+  at: string;
+}
+
+/**
+ * Vorverkauf noch nicht gestartet → Startdatum/-zeit, sonst null. Wird zur Build-Zeit
+ * ausgewertet; die Terminkarten schalten zusätzlich im Browser pünktlich um (TourDates.astro),
+ * Hero/Laufband/Kopf beim nächsten Rebuild (Loop roger-g-rebuild deployt nach dem VVK-Start).
  */
 export function presaleStart(
   show: Pick<TourDate, 'onSale'>,
   now: Date = new Date(),
   timeZone = BERLIN
-): string | null {
+): Presale | null {
   const day = show.onSale;
-  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day <= berlinDay(now, timeZone)) return null;
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const at = `${day}T${PRESALE_TIME}:00${berlinOffset(new Date(`${day}T12:00:00Z`), timeZone)}`;
+  if (now.getTime() >= Date.parse(at)) return null;
   const [y, m, d] = day.split('-');
-  return `${d}.${m}.${y}`;
+  const [hh, mm] = PRESALE_TIME.split(':');
+  return { date: `${d}.${m}.${y}`, time: `${Number(hh)}${mm === '00' ? '' : `:${mm}`} Uhr`, at };
 }
 
 /** UTC-Offset von Europe/Berlin zu einem Zeitpunkt: `+01:00` (Winter) oder `+02:00` (Sommer). */

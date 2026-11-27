@@ -143,12 +143,17 @@ test('hasUpcoming: Sektion nur mit mindestens einer kommenden Show (Showtag zäh
 });
 
 // ---------------------------------------------------------------- presaleStart
-test('presaleStart: vor dem VVK-Tag Datum, ab dem Starttag (Berlin) null', async () => {
+test('presaleStart: bis 12 Uhr Berlin am VVK-Tag Datum + Uhrzeit, danach null', async () => {
   const { presaleStart } = await import('../src/lib/dates.ts');
   const s = { onSale: '2026-11-27' };
-  assert.equal(presaleStart(s, new Date('2026-11-26T22:59:00Z')), '27.11.2026'); // 23:59 Berlin am Vortag
-  assert.equal(presaleStart(s, new Date('2026-11-26T23:00:00Z')), null); // 00:00 Berlin am Starttag
-  assert.equal(presaleStart(s, new Date('2026-12-01T12:00:00Z')), null);
+  assert.deepEqual(presaleStart(s, new Date('2026-11-26T22:59:00Z')), {
+    date: '27.11.2026',
+    time: '12 Uhr',
+    at: '2026-11-27T12:00:00+01:00',
+  });
+  assert.equal(presaleStart(s, new Date('2026-11-27T10:59:00Z'))?.date, '27.11.2026'); // 11:59 Berlin
+  assert.equal(presaleStart(s, new Date('2026-11-27T11:00:00Z')), null); // 12:00 Berlin
+  assert.equal(presaleStart({ onSale: '2027-06-01' }, new Date('2027-01-01T00:00:00Z'))?.at, '2027-06-01T12:00:00+02:00');
   assert.equal(presaleStart({}, new Date('2026-11-01T12:00:00Z')), null);
   assert.equal(presaleStart({ onSale: 'bald' }, new Date('2026-11-01T12:00:00Z')), null);
 });

@@ -60,8 +60,24 @@ const hasAbg = hasUpcoming((await getShows()).abgeblasen);
       )
     }
 
-    <!-- Klaviyo Onsite (company_id UXG8NH) -->
-    <script is:inline async type="text/javascript" src="https://static.klaviyo.com/onsite/js/UXG8NH/klaviyo.js?company_id=UXG8NH"></script>
+    <!-- Klaviyo Onsite (company_id UXG8NH) – seit 27.11.2026 erst nach Einwilligung (Zwei-Klick):
+         klaviyo.js setzt das Cookie __kla_id (400 Tage), trackt und lädt fürs Formular Google Fonts nach
+         (Beleg docs/NAVIGATION.md §5) → § 25 TDDDG. Geladen wird über window.rgLoadKlaviyo() aus der
+         Anmelde-Sektion (Signup.astro); die Zustimmung merkt sich localStorage „rg-klaviyo“, Widerruf
+         auf /datenschutz/. Der Proxy unten lädt nichts, er puffert nur Aufrufe bis zum Laden. -->
+    <script is:inline type="text/javascript">
+      window.rgLoadKlaviyo = function () {
+        if (window.__rgKlaviyo) return;
+        window.__rgKlaviyo = true;
+        try { localStorage.setItem('rg-klaviyo', '1'); } catch (e) {}
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://static.klaviyo.com/onsite/js/UXG8NH/klaviyo.js?company_id=UXG8NH';
+        document.head.appendChild(s);
+        document.documentElement.classList.add('rg-klaviyo-on');
+      };
+      try { if (localStorage.getItem('rg-klaviyo') === '1') window.rgLoadKlaviyo(); } catch (e) {}
+    </script>
     <script is:inline type="text/javascript">
       // Initialize Klaviyo object on page load
       !function(){if(!window.klaviyo){window._klOnsite=window._klOnsite||[];try{window.klaviyo=new Proxy({},{get:function(n,i){return"push"===i?function(){var n;(n=window._klOnsite).push.apply(n,arguments)}:function(){for(var n=arguments.length,o=new Array(n),w=0;w<n;w++)o[w]=arguments[w];var t="function"==typeof o[o.length-1]?o.pop():void 0,e=new Promise((function(n){window._klOnsite.push([i].concat(o,[function(i){t&&t(i),n(i)}]))}));return e}}})}catch(n){window.klaviyo=window.klaviyo||[],window.klaviyo.push=function(){var n;(n=window._klOnsite).push.apply(n,arguments)}}}}();

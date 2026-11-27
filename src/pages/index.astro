@@ -7,6 +7,7 @@ import TourDates from '../components/TourDates.astro';
 import AbgeblasenHead from '../components/AbgeblasenHead.astro';
 import Signup from '../components/Signup.astro';
 import About from '../components/About.astro';
+import Contact from '../components/Contact.astro';
 import {
   tourName,
   tourDescription,
@@ -28,12 +29,28 @@ const shows = await getShows();
 // „sichtbar“ in System One). Dann schalten Hero-CTA, Laufband und Seitentitel mit um.
 const hasAbg = hasUpcoming(shows.abgeblasen);
 const abgNext = nextShow(shows.abgeblasen.filter((d) => !d.cancelled && !isPast(d.date)));
-const abgPresale = abgNext ? presaleStart(abgNext) : null;
+const abgPresaleInfo = abgNext ? presaleStart(abgNext) : null;
+const abgPresale = abgPresaleInfo ? `${abgPresaleInfo.date}, ${abgPresaleInfo.time}` : null;
+// Meta-Description aus den Daten (27.11.2026, hb: nur noch die neue Tour bewerben) –
+// Zahl und Premiere aktualisieren sich mit System One (z. B. 42. Termin).
+function abgDescription(): string {
+  const live = shows.abgeblasen.filter((d) => !d.cancelled && !isPast(d.date));
+  const first = live[0];
+  const isPremiere = !!first && shows.abgeblasen.every((d) => Date.parse(d.date) >= Date.parse(first.date));
+  const when = first
+    ? new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', month: 'long', year: 'numeric' }).format(new Date(first.date))
+    : '';
+  const lead = 'Roger G. live: alle Termine und Tickets der neuen Stand-up-Tour „Abgeblasen“';
+  if (!first) return `${lead}.`;
+  return isPremiere
+    ? `${lead} – ${live.length} Shows ab ${when}, Premiere in ${first.city}.`
+    : `${lead} – noch ${live.length} Shows, die nächste in ${first.city}.`;
+}
 const pageTitle = hasAbg
   ? 'Roger G. – Abgeblasen: die neue Tour | Termine & Tickets'
   : 'Roger G. – Try Out Tour 2026 | Termine & Tickets';
 const pageDescription = hasAbg
-  ? 'Roger G. ist zurück: alle Termine und Tickets der neuen Tour „Abgeblasen" – plus die letzten Shows von Try Out Tour und So Freunde.'
+  ? abgDescription()
   : 'Roger G. testet sein neues Comedy-Programm live: Alle Termine und Tickets der Try Out Tour 2026. Kleine Bühnen, neues Material, ungefiltert.';
 const slug = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'termine';
@@ -93,6 +110,7 @@ const slug = (s: string) =>
       ))
     }
     <Signup />
+    <Contact />
     <About />
   </main>
 </Layout>

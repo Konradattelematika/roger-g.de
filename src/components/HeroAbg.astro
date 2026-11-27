@@ -67,7 +67,7 @@ const otherHref = hasUpcoming(tryout) ? '#termine' : hasUpcoming(soFreunde) ? '#
     <div class="hero-abg-bottom">
       <p class="hero-abg-copy" data-hero="sub">
         <strong>Abgeblasen? <em>Von wegen.</em></strong>
-        Das neue Soloprogramm{cityCount > 1 ? ` – ${cityCount}\u00a0Städte` : ''}{presale ? `. Vorverkauf ab ${presale}.` : ', Tickets gibt’s jetzt.'}
+        Das neue Soloprogramm{cityCount > 1 ? ` – ${cityCount}\u00a0Städte` : ''}{presale ? `. Vorverkauf ab ${presale.date}, ${presale.time}.` : ', Tickets gibt’s jetzt.'}
       </p>
       <div class="hero-abg-actions" data-hero="cta">
         <a class="btn hero-abg-btn" href="#abgeblasen">{presale ? 'Alle Termine der neuen Tour' : 'Tickets für die neue Tour'}</a>

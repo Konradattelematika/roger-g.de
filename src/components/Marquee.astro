@@ -24,7 +24,7 @@ const abgItems = [
   ...(abgFirst ? [`${abgIsPremiere ? 'Premiere' : 'Nächste Show'} ${nextShowLabel(abgFirst)}`] : []),
   `${new Set(abgUpcoming.map((d) => d.city)).size} Städte`,
   'Abgeblasen? Von wegen.',
-  abgFirst && presaleStart(abgFirst) ? `Vorverkauf ab ${presaleStart(abgFirst)}` : 'Tickets jetzt sichern',
+  abgFirst && presaleStart(abgFirst) ? `Vorverkauf ab ${presaleStart(abgFirst)!.date}, ${presaleStart(abgFirst)!.time}` : 'Tickets jetzt sichern',
 ];
 
 const items = hasAbg ? abgItems : [

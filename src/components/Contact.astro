@@ -1,0 +1,78 @@
+---
+// Kontakt fürs Management (27.11.2026, Wunsch hb management: Roger wird mit Anfragen geflutet –
+// die sollen direkt bei hb landen). Bewusst KEIN eigenes Formular: wir verlinken das
+// Kontaktformular von hb (Roger vorausgewählt) und die allgemeine hb-Adresse. So verarbeitet
+// roger-g.de selbst keine Anfragedaten (Datenschutzerklärung: Abschnitt „Kontakt").
+// Kontaktdaten zentral in src/data/contact.ts.
+import { HB_CONTACT_URL, HB_MAIL } from '../data/contact';
+---
+
+<section class="section contact" id="kontakt" aria-labelledby="contact-heading">
+  <div class="container">
+    <div class="contact-card" data-reveal>
+      <p class="annotation">Booking · Presse · Kooperationen</p>
+      <h2 class="display contact-title" id="contact-heading">Anfragen an Roger?</h2>
+      <p class="contact-copy">
+        Läuft alles über sein Management: <strong>hb management</strong> in Köln. Schreib direkt
+        dorthin – dann landet deine Anfrage sofort bei den Richtigen.
+      </p>
+      <div class="contact-actions">
+        <a class="btn contact-btn" href={HB_CONTACT_URL} target="_blank" rel="noopener">
+          Anfrage an hb management
+        </a>
+        <a class="btn-ghost contact-mail" href={`mailto:${HB_MAIL}`}>{HB_MAIL}</a>
+      </div>
+      <p class="contact-note">
+        Fragen zu gekauften Tickets bitte an die jeweilige Vorverkaufsstelle.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact {
+    padding-top: 0;
+  }
+
+  .contact-card {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    max-width: 44rem;
+    padding: clamp(1.4rem, 4vw, 2.4rem);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.4);
+    background: var(--card);
+  }
+
+  .contact-title {
+    font-size: clamp(1.9rem, 1.2rem + 3vw, 3.2rem);
+  }
+
+  .contact-copy {
+    color: var(--ink-dim);
+    max-width: 36rem;
+  }
+  .contact-copy strong {
+    color: var(--ink);
+  }
+
+  .contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-1);
+  }
+
+  /* lange Adresse darf mobil umbrechen statt rauszuragen */
+  .contact-mail {
+    overflow-wrap: anywhere;
+  }
+
+  .contact-note {
+    margin-top: var(--space-1);
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
+  }
+</style>
