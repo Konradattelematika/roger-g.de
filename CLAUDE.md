@@ -130,4 +130,18 @@ nach jeder gespielten Show neu deployen.
 - Ausgelieferter Code heißt bewusst neutral `abg…` (Klassen, Dateinamen, Selektoren) – der Tourname ist bis zum Vorverkaufsstart vertraulich.
 - Das Repo ist ÖFFENTLICH → nichts zu Abgeblasen pushen, bevor Konrad es freigibt.
 - Favicon: Seit 5f48d2e zeigt die Seite das Windrad-Favicon (favicon-abg.*, Umschaltung in Layout.astro mit derselben Bedingung wie der Hero). /favicon.ico ist noch das alte „RG“.
-- Vorverkauf: `tickets.onSaleDate` aus System One → `onSale` (TourDate). Liegt der Tag nach dem Build-Tag, zeigt die Karte „Vorverkauf ab …“ statt des Buttons (`presaleStart` in `src/lib/dates.ts`); Hero/Laufband/Kopf passen ihre Texte an. Umschalten macht der tägliche Rebuild ~00:07 Berlin – System One nennt keine Uhrzeit (VVK 27.11.2026 laut hb erst 12 Uhr).
+- Vorverkauf: `tickets.onSaleDate` aus System One → `onSale` (TourDate). Vor dem Start (Tag + `PRESALE_TIME` 12:00,
+  `src/lib/dates.ts`) zeigt die Karte „Vorverkauf ab TT.MM.JJJJ, 12 Uhr"; der Ticket-Button liegt `hidden` bereit und ein
+  Inline-Skript in `TourDates.astro` blendet ihn pünktlich ein. Hero/Laufband/Kopf schalten mit dem Build um, den der Loop
+  `roger-g-rebuild` nach 12 Uhr am VVK-Tag einmal auslöst (Grund „Vorverkaufsstart", State `presale-<Tag>`).
+
+## hb-Feedback (27.11.2026)
+
+- Keine laufenden Nummern mehr in den Terminkarten. Kontakt-Block `#kontakt` (`Contact.astro`) + Footer-Link verweisen
+  auf hb management (`src/data/contact.ts`, deren Formular mit Roger vorausgewählt) – bewusst kein eigenes Formular.
+- Meta-Description bei aktiver neuer Tour aus den Daten (`abgDescription()` in `index.astro`), nur Abgeblasen.
+- Klaviyo lädt NUR nach Einwilligung (Zwei-Klick „Anmeldeformular laden" in `Signup.astro`, `window.rgLoadKlaviyo` in
+  `Layout.astro`, Zustimmung in localStorage `rg-klaviyo`, Widerruf-Button auf `/datenschutz/`). Ohne Klick: keine
+  Drittanbieter-Requests, keine Cookies (live geprüft). Nie wieder klaviyo.js direkt in den Head hängen.
+- Datenschutzerklärung neu (Stand 27.11.2026, beschreibt die echte Verarbeitung). Impressum unverändert und weiter
+  widersprüchlich (Geschäftsführer ohne Gesellschaft, Steuernummer öffentlich) → Entscheidung Konrad/Roger/hb.
