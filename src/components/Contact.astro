@@ -1,31 +1,45 @@
 ---
-// Kontakt fürs Management (27.11.2026, Wunsch hb management: Roger wird mit Anfragen geflutet –
-// die sollen direkt bei hb landen). Bewusst KEIN eigenes Formular: wir verlinken das
-// Kontaktformular von hb (Roger vorausgewählt) und die allgemeine hb-Adresse. So verarbeitet
-// roger-g.de selbst keine Anfragedaten (Datenschutzerklärung: Abschnitt „Kontakt").
-// Kontaktdaten zentral in src/data/contact.ts.
-import { HB_CONTACT_URL, HB_MAIL } from '../data/contact';
+// Kontakt fürs Team (27.11.2026, Wunsch hb: Roger wird mit Anfragen geflutet – die sollen direkt
+// und nach Zuständigkeit bei hb stage bzw. hb management landen). Bewusst KEIN eigenes Formular:
+// wir verlinken die Formulare und Adressen von hb, roger-g.de verarbeitet selbst keine Anfragedaten
+// (Datenschutzerklärung Abschnitt 5). Daten zentral in src/data/contact.ts.
+import { CONTACT_TEAMS } from '../data/contact';
 ---
 
 <section class="section contact" id="kontakt" aria-labelledby="contact-heading">
   <div class="container">
-    <div class="contact-card" data-reveal>
+    <div class="contact-head" data-reveal>
       <p class="annotation">Booking · Presse · Kooperationen</p>
       <h2 class="display contact-title" id="contact-heading">Anfragen an Roger?</h2>
       <p class="contact-copy">
-        Läuft alles über sein Management: <strong>hb management</strong> in Köln. Schreib direkt
-        dorthin – dann landet deine Anfrage sofort bei den Richtigen.
-      </p>
-      <div class="contact-actions">
-        <a class="btn contact-btn" href={HB_CONTACT_URL} target="_blank" rel="noopener">
-          Anfrage an hb management
-        </a>
-        <a class="btn-ghost contact-mail" href={`mailto:${HB_MAIL}`}>{HB_MAIL}</a>
-      </div>
-      <p class="contact-note">
-        Fragen zu gekauften Tickets bitte an die jeweilige Vorverkaufsstelle.
+        Läuft alles über sein Team in Köln. Such dir aus, wer zuständig ist – dann landet deine
+        Anfrage direkt bei den Richtigen.
       </p>
     </div>
+
+    <div class="contact-grid">
+      {
+        CONTACT_TEAMS.map((t) => (
+          <article class="contact-card" data-reveal aria-labelledby={`contact-${t.key}`}>
+            <p class="contact-role">{t.role}</p>
+            <h3 class="contact-name" id={`contact-${t.key}`}>{t.name}</h3>
+            <ul class="contact-topics">
+              {t.topics.map((topic) => <li>{topic}</li>)}
+            </ul>
+            <div class="contact-actions">
+              <a class="btn contact-btn" href={t.formUrl} target="_blank" rel="noopener">
+                {t.formLabel}
+              </a>
+              <a class="btn-ghost contact-mail" href={`mailto:${t.mail}`}>{t.mail}</a>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <p class="contact-note" data-reveal>
+      Fragen zu gekauften Tickets bitte an die jeweilige Vorverkaufsstelle.
+    </p>
   </div>
 </section>
 
@@ -34,15 +48,11 @@ import { HB_CONTACT_URL, HB_MAIL } from '../data/contact';
     padding-top: 0;
   }
 
-  .contact-card {
+  .contact-head {
     display: grid;
     justify-items: start;
     gap: var(--space-1);
-    max-width: 44rem;
-    padding: clamp(1.4rem, 4vw, 2.4rem);
-    border: 1px solid var(--line);
-    border-radius: calc(var(--radius) * 1.4);
-    background: var(--card);
+    margin-bottom: var(--space-3);
   }
 
   .contact-title {
@@ -51,17 +61,66 @@ import { HB_CONTACT_URL, HB_MAIL } from '../data/contact';
 
   .contact-copy {
     color: var(--ink-dim);
-    max-width: 36rem;
+    max-width: 38rem;
   }
-  .contact-copy strong {
+
+  .contact-grid {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .contact-card {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-1);
+    padding: clamp(1.4rem, 4vw, 2.2rem);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.4);
+    background: var(--card);
+  }
+
+  .contact-role {
+    color: var(--pink-soft);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+
+  .contact-name {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
     color: var(--ink);
+    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
+    line-height: 1.05;
+  }
+
+  .contact-topics {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.3rem;
+    color: var(--ink-dim);
+  }
+  .contact-topics li {
+    position: relative;
+    padding-left: 1.4em;
+  }
+  .contact-topics li::before {
+    content: '✦';
+    position: absolute;
+    left: 0;
+    color: var(--pink);
+    font-size: 0.8em;
+    line-height: 2;
   }
 
   .contact-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-3);
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
     margin-top: var(--space-1);
   }
 
@@ -71,8 +130,14 @@ import { HB_CONTACT_URL, HB_MAIL } from '../data/contact';
   }
 
   .contact-note {
-    margin-top: var(--space-1);
+    margin-top: var(--space-2);
     color: var(--ink-dim);
     font-size: var(--text-sm);
+  }
+
+  @media (min-width: 760px) {
+    .contact-grid {
+      grid-template-columns: 1fr 1fr;
+    }
   }
 </style>

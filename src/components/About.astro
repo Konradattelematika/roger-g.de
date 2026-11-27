@@ -6,7 +6,6 @@
 // nginx-Default-Image mit 301 auf http://…/impressum/ und Traefik dann 302 auf https.
 import { getShows } from '../data/shows';
 import { hasUpcoming } from '../lib/dates';
-import { HB_CONTACT_URL } from '../data/contact';
 
 const { tryout: tourDates, soFreunde, abgeblasen } = await getShows();
 // Gespielte Shows sind ausgeblendet; eine Sektion ohne kommende Show gibt es nicht –
@@ -65,7 +64,7 @@ const cityCount = new Set(tourDates.map((d) => d.city)).size;
   <div class="container footer-inner">
     <p>© 2026 Roger G.</p>
     <nav aria-label="Kontakt und Rechtliches">
-      <a href={HB_CONTACT_URL} target="_blank" rel="noopener">Kontakt &amp; Booking</a>
+      <a href="/#kontakt">Kontakt &amp; Booking</a>
       <a href="/impressum/">Impressum</a>
       <a href="/datenschutz/">Datenschutz</a>
     </nav>

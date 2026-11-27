@@ -7,7 +7,7 @@
 // Verantwortlicher = Angaben aus dem Impressum (Entscheidung zu Anbieter/Anschrift offen,
 // docs/NAVIGATION.md §6). Fachliche Prüfung durch Anwalt/Generator empfohlen.
 import Layout from '../layouts/Layout.astro';
-import { HB_CONTACT_URL, HB_NAME } from '../data/contact';
+import { CONTACT_TEAMS } from '../data/contact';
 ---
 
 <Layout
@@ -99,12 +99,12 @@ import { HB_CONTACT_URL, HB_NAME } from '../data/contact';
         <span class="legal-revoke-done" hidden>Erledigt – Klaviyo ist in diesem Browser abgeschaltet.</span>
       </p>
 
-      <h2>5. Links zu Ticketanbietern und zum Management</h2>
+      <h2>5. Links zu Ticketanbietern und zu Rogers Team</h2>
       <p>
         Ticket-Buttons führen zu externen Vorverkaufsstellen (z. B. Ticketmaster, Eventim, Spielstätten).
-        Für Anfragen verlinken wir auf das Kontaktformular unseres Managements, {HB_NAME} (Köln):
-        <a href={HB_CONTACT_URL} target="_blank" rel="noopener">hb-management.info</a>. Erst wenn du
-        einen solchen Link anklickst, verlässt du diese Seite. Dort gelten die Datenschutzbestimmungen des
+        Für Anfragen verlinken wir auf die Kontaktformulare und E-Mail-Adressen von Rogers Team in Köln
+        ({CONTACT_TEAMS.map((t) => t.name).join(' und ')}). Erst wenn du einen solchen Link anklickst,
+        verlässt du diese Seite bzw. öffnest dein E-Mail-Programm. Dort gelten die Datenschutzbestimmungen des
         jeweiligen Anbieters. Das gilt auch für das im Impressum verlinkte Kontaktformular im Shop
         g-maltes.de.
       </p>
