@@ -9,7 +9,7 @@ import { CONTACT_TEAMS } from '../data/contact';
 <section class="section contact" id="kontakt" aria-labelledby="contact-heading">
   <div class="container">
     <div class="contact-head" data-reveal>
-      <p class="annotation">Booking · Presse · Kooperationen</p>
+      <p class="annotation">Management · Presse · Booking</p>
       <h2 class="display contact-title" id="contact-heading">Anfragen an Roger?</h2>
       <p class="contact-copy">
         Läuft alles über sein Team in Köln. Such dir aus, wer zuständig ist – dann landet deine
@@ -31,6 +31,7 @@ import { CONTACT_TEAMS } from '../data/contact';
                 {t.formLabel}
               </a>
               <a class="btn-ghost contact-mail" href={`mailto:${t.mail}`}>{t.mail}</a>
+              <a class="contact-phone" href={t.phoneHref}>Tel. {t.phone}</a>
             </div>
           </article>
         ))
@@ -122,6 +123,16 @@ import { CONTACT_TEAMS } from '../data/contact';
     justify-items: start;
     gap: var(--space-1);
     margin-top: var(--space-1);
+  }
+
+  .contact-phone {
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .contact-phone:hover {
+    color: var(--ink);
   }
 
   /* lange Adresse darf mobil umbrechen statt rauszuragen */
