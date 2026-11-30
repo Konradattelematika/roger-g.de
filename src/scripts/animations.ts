@@ -191,13 +191,21 @@ if (!prefersReducedMotion) {
     // Karten + Jahreszahlen erscheinen, wenn SIE ins Bild kommen (ScrollTrigger.batch) – vorher lief
     // eine einzige Kette über alle Karten der Sektion, bei 42 Abgeblasen-Terminen kamen die letzten
     // erst ~4 s später (30.11.2026).
+    // Nur opacity, NICHT autoAlpha: visibility:hidden nähme die Ticketlinks noch nicht gescrollter
+    // Karten aus der Tab-Reihenfolge (Review 30.11.2026). Fokus macht die Karte sofort sichtbar.
     const rows = q('.date-row, .dates-year');
-    gsap.set(rows, { y: 36, autoAlpha: 0 });
+    gsap.set(rows, { y: 36, opacity: 0 });
+    section.addEventListener('focusin', (e) => {
+      const row = (e.target as Element).closest('.date-row');
+      if (row && Number(gsap.getProperty(row, 'opacity')) < 1) {
+        gsap.to(row, { y: 0, opacity: 1, duration: 0.2, overwrite: true });
+      }
+    });
     ScrollTrigger.batch(rows, {
       start: 'top 92%',
       once: true,
       onEnter: (batch) => {
-        gsap.to(batch, { y: 0, autoAlpha: 1, duration: 0.55, ease: 'power2.out', stagger: 0.08, overwrite: true });
+        gsap.to(batch, { y: 0, opacity: 1, duration: 0.55, ease: 'power2.out', stagger: 0.08, overwrite: true });
         const bigs = batch.flatMap((el) => [...el.querySelectorAll('.date-big')]);
         if (bigs.length) {
           gsap.from(bigs, {

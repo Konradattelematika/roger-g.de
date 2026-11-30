@@ -11,7 +11,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mts",
-    "systemone:snapshot": "node scripts/systemone-snapshot.mjs"
+    "systemone:snapshot": "node scripts/systemone-snapshot.mjs",
+    "test:e2e": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/e2e/*.e2e.mts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",

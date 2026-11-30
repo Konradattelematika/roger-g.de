@@ -64,6 +64,48 @@ export function presaleStart(
 }
 
 /**
+ * Fester Zeitpunkt für den ganzen Build. Alle Vorverkaufs-Entscheidungen einer Seite (Karten,
+ * Hero, Laufband, Kopf) nutzen ihn – sonst kann ein Build genau um 12:00 Uhr für denselben Termin
+ * erst „Vorverkauf läuft noch nicht" und eine Zeile später das Gegenteil berechnen (Review 30.11.2026).
+ */
+export const BUILD_NOW = new Date();
+
+/** Längstes Prüfintervall des Umschalters im Browser – auch Starts in Tagen/Wochen werden erreicht. */
+export const PRESALE_RECHECK_MAX_MS = 60 * 60 * 1000;
+
+/**
+ * Wann soll der Browser den Vorverkaufsstart `atMs` erneut prüfen? `null` = Start erreicht, jetzt
+ * umschalten. Sonst Millisekunden bis zur nächsten Prüfung: knapp nach dem Start, höchstens aber
+ * PRESALE_RECHECK_MAX_MS (Timer driften in Hintergrund-Tabs, setTimeout kann keine Wochen).
+ */
+export function presaleRecheckDelay(atMs: number, nowMs: number): number | null {
+  if (!Number.isFinite(atMs) || nowMs >= atMs) return null;
+  return Math.min(atMs - nowMs + 500, PRESALE_RECHECK_MAX_MS);
+}
+
+export interface TicketState {
+  /** mindestens ein kommender Termin ist jetzt kaufbar (Ticketlink, nicht ausverkauft/abgesagt, VVK läuft) */
+  buyable: boolean;
+  /** frühester noch nicht gestarteter Vorverkauf eines kaufbar werdenden Termins – nur wenn nichts kaufbar ist */
+  presale: Presale | null;
+}
+
+/**
+ * Was dürfen Hero, Laufband und Abschnittskopf über Tickets sagen? „Tickets gibt's jetzt" nur, wenn
+ * wirklich ein kommender Termin kaufbar ist; sonst der nächste bekannte VVK-Start; sonst nichts davon.
+ */
+export function ticketState(dates: TourDate[], now: Date = BUILD_NOW, timeZone = BERLIN): TicketState {
+  const open = dates.filter((d) => !d.cancelled && !d.soldOut && !isPast(d.date, now, timeZone));
+  const buyable = open.some((d) => !!d.ticketUrl && !presaleStart(d, now, timeZone));
+  if (buyable) return { buyable, presale: null };
+  const pending = open
+    .map((d) => presaleStart(d, now, timeZone))
+    .filter((p): p is Presale => p !== null)
+    .sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
+  return { buyable, presale: pending[0] ?? null };
+}
+
+/**
  * Termine nach Kalenderjahr (Berlin) gruppieren, Reihenfolge bleibt erhalten
  * (Liste ist chronologisch). Für die Jahres-Zwischenüberschriften in TourDates (Wunsch hb, 30.11.2026).
  */

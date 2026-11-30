@@ -1,6 +1,6 @@
 ---
 import type { TourDate } from '../data/tour';
-import { groupByYear, machineDate, posterDate, presaleStart, splitByPast } from '../lib/dates';
+import { BUILD_NOW, groupByYear, machineDate, posterDate, presaleStart, splitByPast } from '../lib/dates';
 
 interface Props {
   /** Anker-ID der Sektion, z. B. "termine" */
@@ -38,6 +38,9 @@ const { id, heading, annotation, watermark, schemaName, schemaDescription, dates
 // ihrem Datum gedimmt in der Liste stehen.
 const { upcoming } = splitByPast(dates);
 // Jahres-Zwischenüberschriften (30.11.2026, Wunsch hb): nur wenn die Liste über mehr als ein Jahr geht
+// VVK-Status EINMAL je Termin mit festem Build-Zeitpunkt (sonst kann ein Build um 12:00 Uhr
+// zwischen zwei Aufrufen kippen und an `presale!.date` scheitern – Review 30.11.2026)
+const presaleOf = new Map(upcoming.map((d) => [d, presaleStart(d, BUILD_NOW)]));
 const yearGroups = groupByYear(upcoming);
 const showYears = yearGroups.length > 1;
 
@@ -106,7 +109,7 @@ const jsonLd = {
         )}
           <ol class="dates">
             {g.dates.map((d) => (
-        <li class:list={['date-row', { 'is-past': d.cancelled }]} data-onsale={presaleStart(d)?.at}>
+        <li class:list={['date-row', { 'is-past': d.cancelled }]} data-onsale={presaleOf.get(d)?.at}>
           <time class="date-when" datetime={machineDate(d)}>
             <span class="date-big">{posterDate(d.date).big}</span>
             <span class="date-meta">{posterDate(d.date).meta}</span>
@@ -115,12 +118,12 @@ const jsonLd = {
             <span class="date-city">{d.city}</span>
             <span class="date-venue">{d.venue}</span>
           </div>
-          {!d.soldOut && !d.cancelled && presaleStart(d) ? (
+          {!d.soldOut && !d.cancelled && presaleOf.get(d) ? (
             <Fragment>
               <p class="date-status date-status--presale">
                 <span class="date-presale-kicker">Vorverkauf ab</span>
-                <span class="date-label">{presaleStart(d)!.date}</span>
-                <span class="date-presale-kicker">{presaleStart(d)!.time}</span>
+                <span class="date-label">{presaleOf.get(d)?.date}</span>
+                <span class="date-presale-kicker">{presaleOf.get(d)?.time}</span>
               </p>
               {/* Button liegt schon bereit; das Skript unten blendet ihn zum VVK-Start ein */}
               {d.ticketUrl && (
@@ -149,36 +152,13 @@ const jsonLd = {
 </section>
 
 <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-{upcoming.some((d) => presaleStart(d)) && (
-  <script is:inline>
-    // VVK-Start pünktlich (auch ohne neuen Build): Karten mit data-onsale tauschen den Hinweis
-    // gegen den Ticket-Button, sobald die Zeit erreicht ist – beim Laden oder live per Timer.
-    (function () {
-      function flip() {
-        document.querySelectorAll('[data-onsale]').forEach(function (li) {
-          var at = Date.parse(li.getAttribute('data-onsale'));
-          var wait = at - Date.now();
-          if (wait > 0) {
-            if (wait < 864e5 && !li.dataset.onsaleTimer) li.dataset.onsaleTimer = String(setTimeout(flip, wait + 500));
-            return;
-          }
-          var hint = li.querySelector('.date-status--presale');
-          var btn = li.querySelector('.date-btn[hidden]');
-          if (btn) { btn.hidden = false; if (hint) hint.remove(); }
-          else if (hint) {
-            hint.querySelectorAll('.date-presale-kicker').forEach(function (k) { k.remove(); });
-            var label = hint.querySelector('.date-label');
-            if (label) label.textContent = 'Tickets bald';
-          }
-          li.removeAttribute('data-onsale');
-        });
-      }
-      flip();
-    })();
-  </script>
-)}
 </Fragment>
 )}
+
+<script>
+  // VVK-Umschalter (src/scripts/presale-flip.ts) – tut nichts, wenn keine Karte data-onsale trägt
+  import '../scripts/presale-flip';
+</script>
 
 <style>
   .dates-section {

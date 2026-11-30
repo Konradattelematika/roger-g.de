@@ -21,8 +21,10 @@ interface Props {
   compact?: boolean;
   /** VVK-Start „27.11.2026", solange der Vorverkauf noch nicht läuft (sonst null) */
   presale?: string | null;
+  /** mindestens ein Termin ist jetzt kaufbar – sonst keine Kaufaufforderung */
+  ticketsOpen?: boolean;
 }
-const { headingId, compact = false, presale = null } = Astro.props;
+const { headingId, compact = false, presale = null, ticketsOpen = true } = Astro.props;
 ---
 
 <div class:list={['abg-head', { 'abg-head--compact': compact }]}>
@@ -45,8 +47,10 @@ const { headingId, compact = false, presale = null } = Astro.props;
       <span>Alle Termine der neuen Tour –</span>
       {presale ? (
         <span><em>Vorverkauf ab {presale}</em> – Termin merken!</span>
-      ) : (
+      ) : ticketsOpen ? (
         <span><em>Tickets sichern</em>, bevor’s eng wird.</span>
+      ) : (
+        <span>such dir deine Stadt aus.</span>
       )}
     </p>
   ) : (

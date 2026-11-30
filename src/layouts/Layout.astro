@@ -77,6 +77,13 @@ const hasAbg = hasUpcoming((await getShows()).abgeblasen);
         document.documentElement.classList.add('rg-klaviyo-on');
       };
       try { if (localStorage.getItem('rg-klaviyo') === '1') window.rgLoadKlaviyo(); } catch (e) {}
+      // Widerruf in einem anderen Tab (Datenschutzseite löscht „rg-klaviyo“): Klaviyo lässt sich nicht
+      // entladen – Tabs mit geladenem Klaviyo laden sich deshalb sofort neu, danach bleibt es aus.
+      window.addEventListener('storage', function (e) {
+        if ((e.key === 'rg-klaviyo' || e.key === null) && e.newValue !== '1' && window.__rgKlaviyo) {
+          location.reload();
+        }
+      });
     </script>
     <script is:inline type="text/javascript">
       // Initialize Klaviyo object on page load

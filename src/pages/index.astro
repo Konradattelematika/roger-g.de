@@ -17,7 +17,7 @@ import {
   abgeblasenDescription,
 } from '../data/tour';
 import { getShows } from '../data/shows';
-import { hasUpcoming, isPast, nextShow, presaleStart } from '../lib/dates';
+import { hasUpcoming, isPast, ticketState } from '../lib/dates';
 
 // Termine = tour.ts + System One (Build-Zeit, src/data/shows.ts).
 // Programme aus System One, die weder Try Out noch So Freunde sind (z. B. eine
@@ -28,9 +28,8 @@ const shows = await getShows();
 // automatisch mit dem ersten Termin (Enthüllung steuert das Management über
 // „sichtbar“ in System One). Dann schalten Hero-CTA, Laufband und Seitentitel mit um.
 const hasAbg = hasUpcoming(shows.abgeblasen);
-const abgNext = nextShow(shows.abgeblasen.filter((d) => !d.cancelled && !isPast(d.date)));
-const abgPresaleInfo = abgNext ? presaleStart(abgNext) : null;
-const abgPresale = abgPresaleInfo ? `${abgPresaleInfo.date}, ${abgPresaleInfo.time}` : null;
+const abgTickets = ticketState(shows.abgeblasen);
+const abgPresale = abgTickets.presale ? `${abgTickets.presale.date}, ${abgTickets.presale.time}` : null;
 // Meta-Description aus den Daten (27.11.2026, hb: nur noch die neue Tour bewerben) –
 // Zahl und Premiere aktualisieren sich mit System One (z. B. 42. Termin).
 function abgDescription(): string {
@@ -73,7 +72,7 @@ const slug = (s: string) =>
           schemaDescription={abgeblasenDescription}
           dates={shows.abgeblasen}
         >
-          <AbgeblasenHead slot="head" headingId="abgeblasen-heading" compact presale={abgPresale} />
+          <AbgeblasenHead slot="head" headingId="abgeblasen-heading" compact presale={abgPresale} ticketsOpen={abgTickets.buyable} />
         </TourDates>
       )
     }

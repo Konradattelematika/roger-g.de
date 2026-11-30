@@ -147,3 +147,8 @@ nach jeder gespielten Show neu deployen.
 - Datenschutzerklärung neu (Stand 27.11.2026, beschreibt die echte Verarbeitung). Impressum (27.11.2026): Gregor Kurtz (Künstlername Roger G), Einzelunternehmer, E-Mail + Kontaktformular auf g-maltes.de
   als zweiter Kontaktweg (§ 5 DDG). Steuernummer bleibt (Wunsch: wie g-maltes.de).
 - Jahres-Zwischenüberschriften (30.11.2026, Wunsch hb): `groupByYear` in `src/lib/dates.ts`, nur bei Listen über mehrere Jahre (`.dates-year`, IDs `<sektion>-<jahr>`). Karten animieren per `ScrollTrigger.batch` beim Reinscrollen.
+- Review-Fixes (30.11.2026): VVK-Umschalter als Modul `src/scripts/presale-flip.ts` (prüft bis zum Start mind. stündlich +
+  bei Tab-Rückkehr, `presaleRecheckDelay`); fester `BUILD_NOW` für alle VVK-Entscheidungen; Kaufaufforderungen in
+  Hero/Laufband/Kopf nur bei wirklich kaufbarem Termin (`ticketState`); Karten-Animation nur über opacity (Links bleiben
+  per Tab erreichbar); Klaviyo-Widerruf lädt andere Tabs per `storage`-Event neu. Browser-Tests: `npm run test:e2e`
+  (baut mit `tests/fixtures/systemone-presale.json` nach `dist-e2e/`, Chromium via `source scripts/env.sh`).

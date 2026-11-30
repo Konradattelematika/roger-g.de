@@ -169,3 +169,41 @@ test('groupByYear: Jahre in Berlin-Zeit, Reihenfolge bleibt', async () => {
   assert.deepEqual(g.map((x) => [x.year, x.dates.length]), [['2027', 2], ['2028', 1]]);
   assert.deepEqual(groupByYear([]), []);
 });
+
+// ---------------------------------------------------------------- presaleRecheckDelay
+test('presaleRecheckDelay: Start erreicht → null, sonst kurz danach, höchstens 1 h', async () => {
+  const { presaleRecheckDelay, PRESALE_RECHECK_MAX_MS } = await import('../src/lib/dates.ts');
+  const at = Date.parse('2026-11-27T12:00:00+01:00');
+  assert.equal(presaleRecheckDelay(at, at), null);
+  assert.equal(presaleRecheckDelay(at, at + 1), null);
+  assert.equal(presaleRecheckDelay(at, at - 10_000), 10_500);
+  // 25 h vorher (Review-Fall): es wird trotzdem nachgeprüft, nicht aufgegeben
+  assert.equal(presaleRecheckDelay(at, at - 25 * 3600_000), PRESALE_RECHECK_MAX_MS);
+  assert.equal(presaleRecheckDelay(Number.NaN, at), null);
+});
+
+// ---------------------------------------------------------------- ticketState
+test('ticketState: Kaufaufforderung nur bei kaufbarem Termin, sonst VVK-Start oder nichts', async () => {
+  const { ticketState } = await import('../src/lib/dates.ts');
+  const now = new Date('2026-11-26T10:00:00Z');
+  const t = (over: Partial<TourDate>): TourDate => ({ ...show('2027-10-03T19:00:00+02:00'), ...over });
+  // kaufbar
+  assert.deepEqual(ticketState([t({})], now), { buyable: true, presale: null });
+  // einziger Termin ausverkauft → weder kaufbar noch VVK
+  assert.deepEqual(ticketState([t({ soldOut: true })], now), { buyable: false, presale: null });
+  // kein Ticketlink, kein VVK-Datum
+  assert.deepEqual(ticketState([t({ ticketUrl: undefined })], now), { buyable: false, presale: null });
+  // VVK steht noch aus → frühester Start
+  const s = ticketState([t({ onSale: '2026-12-05' }), t({ onSale: '2026-11-27' })], now);
+  assert.equal(s.buyable, false);
+  assert.equal(s.presale?.date, '27.11.2026');
+  // abgesagt / vorbei zählen nicht
+  assert.equal(ticketState([t({ cancelled: true }), show('2020-01-01T20:00:00+01:00')], now).buyable, false);
+});
+
+test('BUILD_NOW ist für den ganzen Build fest', async () => {
+  const a = (await import('../src/lib/dates.ts')).BUILD_NOW;
+  await new Promise((r) => setTimeout(r, 5));
+  const b = (await import('../src/lib/dates.ts')).BUILD_NOW;
+  assert.equal(a, b);
+});
