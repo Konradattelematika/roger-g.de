@@ -63,6 +63,24 @@ export function presaleStart(
   return { date: `${d}.${m}.${y}`, time: `${Number(hh)}${mm === '00' ? '' : `:${mm}`} Uhr`, at };
 }
 
+/**
+ * Termine nach Kalenderjahr (Berlin) gruppieren, Reihenfolge bleibt erhalten
+ * (Liste ist chronologisch). Für die Jahres-Zwischenüberschriften in TourDates (Wunsch hb, 30.11.2026).
+ */
+export function groupByYear<T extends Pick<TourDate, 'date'>>(
+  dates: T[],
+  timeZone = BERLIN
+): { year: string; dates: T[] }[] {
+  const groups: { year: string; dates: T[] }[] = [];
+  for (const d of dates) {
+    const year = berlinDay(d.date, timeZone).slice(0, 4);
+    const last = groups[groups.length - 1];
+    if (last && last.year === year) last.dates.push(d);
+    else groups.push({ year, dates: [d] });
+  }
+  return groups;
+}
+
 /** UTC-Offset von Europe/Berlin zu einem Zeitpunkt: `+01:00` (Winter) oder `+02:00` (Sommer). */
 export function berlinOffset(instant: Date | string, timeZone = BERLIN): string {
   const d = typeof instant === 'string' ? parseIso(instant) : instant;

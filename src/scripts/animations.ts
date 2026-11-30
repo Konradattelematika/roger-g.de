@@ -188,24 +188,30 @@ if (!prefersReducedMotion) {
         .from(q('.section-title'), { y: 40, autoAlpha: 0, duration: 0.5 })
         .from(q('.annotation'), { x: -18, autoAlpha: 0, duration: 0.4 }, '-=0.25');
     }
-    datesTl
-      .from(
-        q('.date-row'),
-        { y: 36, autoAlpha: 0, duration: 0.55, stagger: 0.09 },
-        '-=0.15'
-      )
-      .from(
-        q('.date-big'),
-        {
-          scale: 0.55,
-          rotate: -6,
-          transformOrigin: 'left center',
-          ease: 'back.out(2)',
-          duration: 0.45,
-          stagger: 0.09,
-        },
-        '<0.12'
-      );
+    // Karten + Jahreszahlen erscheinen, wenn SIE ins Bild kommen (ScrollTrigger.batch) – vorher lief
+    // eine einzige Kette über alle Karten der Sektion, bei 42 Abgeblasen-Terminen kamen die letzten
+    // erst ~4 s später (30.11.2026).
+    const rows = q('.date-row, .dates-year');
+    gsap.set(rows, { y: 36, autoAlpha: 0 });
+    ScrollTrigger.batch(rows, {
+      start: 'top 92%',
+      once: true,
+      onEnter: (batch) => {
+        gsap.to(batch, { y: 0, autoAlpha: 1, duration: 0.55, ease: 'power2.out', stagger: 0.08, overwrite: true });
+        const bigs = batch.flatMap((el) => [...el.querySelectorAll('.date-big')]);
+        if (bigs.length) {
+          gsap.from(bigs, {
+            scale: 0.55,
+            rotate: -6,
+            transformOrigin: 'left center',
+            ease: 'back.out(2)',
+            duration: 0.45,
+            stagger: 0.08,
+            delay: 0.12,
+          });
+        }
+      },
+    });
 
     // Watermark wandert langsam mit dem Scroll
     const watermark = q('.dates-watermark');

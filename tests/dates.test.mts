@@ -157,3 +157,15 @@ test('presaleStart: bis 12 Uhr Berlin am VVK-Tag Datum + Uhrzeit, danach null', 
   assert.equal(presaleStart({}, new Date('2026-11-01T12:00:00Z')), null);
   assert.equal(presaleStart({ onSale: 'bald' }, new Date('2026-11-01T12:00:00Z')), null);
 });
+
+// ---------------------------------------------------------------- groupByYear
+test('groupByYear: Jahre in Berlin-Zeit, Reihenfolge bleibt', async () => {
+  const { groupByYear } = await import('../src/lib/dates.ts');
+  const g = groupByYear([
+    show('2027-10-03T19:00:00+02:00'),
+    show('2027-12-31T23:30:00+01:00'), // Silvester spät abends bleibt 2027
+    show('2028-01-09T19:00:00+01:00'),
+  ]);
+  assert.deepEqual(g.map((x) => [x.year, x.dates.length]), [['2027', 2], ['2028', 1]]);
+  assert.deepEqual(groupByYear([]), []);
+});
