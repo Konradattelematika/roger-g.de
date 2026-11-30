@@ -146,3 +146,4 @@ nach jeder gespielten Show neu deployen.
   Drittanbieter-Requests, keine Cookies (live geprüft). Nie wieder klaviyo.js direkt in den Head hängen.
 - Datenschutzerklärung neu (Stand 27.11.2026, beschreibt die echte Verarbeitung). Impressum (27.11.2026): Gregor Kurtz (Künstlername Roger G), Einzelunternehmer, E-Mail + Kontaktformular auf g-maltes.de
   als zweiter Kontaktweg (§ 5 DDG). Steuernummer bleibt (Wunsch: wie g-maltes.de).
+- Jahres-Zwischenüberschriften (30.11.2026, Wunsch hb): `groupByYear` in `src/lib/dates.ts`, nur bei Listen über mehrere Jahre (`.dates-year`, IDs `<sektion>-<jahr>`). Karten animieren per `ScrollTrigger.batch` beim Reinscrollen.
