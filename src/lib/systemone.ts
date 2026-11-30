@@ -12,7 +12,7 @@
 //   venue            { name, street, city, postalCode, countryCode, … }
 //   production.name  Programmname (z. B. „Der Rest ist Hausaufgabe")
 //   eventName        Anzeigename („Solo: …", „Preview: …", „Premiere: …")
-import { berlinOffset } from './dates.ts';
+import { berlinOffset, isCalendarDay } from './dates.ts';
 import type { TourDate } from '../data/tour.ts';
 
 export const SYSTEMONE_URL =
@@ -142,7 +142,8 @@ export function mapShow(raw: SystemOneShow, artistId = SYSTEMONE_ARTIST_ID): Api
   if (/^https?:\/\//i.test(url)) show.ticketUrl = url;
   // onSaleDate kommt wie date.value als „Kalendertag um 00:00Z" (z. B. 2026-11-27T00:00:00Z)
   const onSale = clean(raw.tickets?.onSaleDate).slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(onSale)) show.onSale = onSale;
+  // nur echte Kalendertage (System One könnte „2027-02-30" liefern – das normalisiert JS still auf März)
+  if (isCalendarDay(onSale)) show.onSale = onSale;
   if (raw.tickets?.soldOut) show.soldOut = true;
   if (cancelled) show.cancelled = true;
   return show;

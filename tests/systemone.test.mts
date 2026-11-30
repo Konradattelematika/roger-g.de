@@ -548,3 +548,10 @@ test('mapShow: VVK-Start aus tickets.onSaleDate als Kalendertag, kaputte Werte i
   const bad = mapShow(raw({ day: '2027-10-28', city: 'Osnabrück', tickets: { url: null, onSaleDate: 'TBA', soldOut: false } }));
   assert.equal(bad?.onSale, undefined);
 });
+
+test('mapShow: formal passender, aber unmöglicher VVK-Tag wird verworfen (Review 30.11.2026)', () => {
+  const m = mapShow(raw({ day: '2027-10-28', city: 'Osnabrück', tickets: { url: 'https://www.ticketmaster.de/event/x', onSaleDate: '2027-02-30T00:00:00Z', soldOut: false } }));
+  assert.equal(m?.onSale, undefined);
+  const leap = mapShow(raw({ day: '2028-10-28', city: 'Osnabrück', tickets: { url: 'https://www.ticketmaster.de/event/x', onSaleDate: '2028-02-29T00:00:00Z', soldOut: false } }));
+  assert.equal(leap?.onSale, '2028-02-29');
+});

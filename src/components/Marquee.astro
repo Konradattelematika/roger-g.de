@@ -26,8 +26,15 @@ const abgItems = [
   ...(abgFirst ? [`${abgIsPremiere ? 'Premiere' : 'Nächste Show'} ${nextShowLabel(abgFirst)}`] : []),
   `${new Set(abgUpcoming.map((d) => d.city)).size} Städte`,
   'Abgeblasen? Von wegen.',
+  // vor dem VVK-Start: beide Texte, presale-flip.ts tauscht sie zur Startzeit im offenen Tab
   ...(abgTickets.presale
-    ? [`Vorverkauf ab ${abgTickets.presale.date}, ${abgTickets.presale.time}`]
+    ? [
+        {
+          at: abgTickets.presale.at,
+          pending: `Vorverkauf ab ${abgTickets.presale.date}, ${abgTickets.presale.time}`,
+          open: abgTickets.buyableAtPresale ? 'Tickets jetzt sichern' : 'Alle Termine online',
+        },
+      ]
     : abgTickets.buyable
       ? ['Tickets jetzt sichern']
       : []),
@@ -50,7 +57,16 @@ const items = hasAbg ? abgItems : [
       [0, 1].map(() =>
         items.map((t) => (
           <>
-            <span class="marquee-item">{t}</span>
+            <span class="marquee-item">
+              {typeof t === 'string' ? (
+                t
+              ) : (
+                <Fragment>
+                  <span data-presale-pending={t.at}>{t.pending}</span>
+                  <span data-presale-open={t.at} hidden>{t.open}</span>
+                </Fragment>
+              )}
+            </span>
             <svg class="marquee-star" viewBox="0 0 24 24">
               <path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12C7 11 11 7 12 0Z" />
             </svg>

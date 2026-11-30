@@ -14,13 +14,16 @@ const ROOT = new URL('../..', import.meta.url).pathname;
 const PORT = 4329;
 const BASE = `http://localhost:${PORT}`;
 const OUT = 'dist-e2e';
+// Fester „Jetzt“-Zeitpunkt für Build UND Browser (03.01.2027 11:00 Berlin, 25 h vor dem VVK-Start der
+// Testdaten) – sonst altert der Test mit der echten Uhr (Review 30.11.2026)
+const NOW = '2027-01-03T10:00:00Z';
 let server: ChildProcess;
 let browser: Browser;
 
 before(async () => {
   execFileSync('npx', ['astro', 'build', '--outDir', OUT], {
     cwd: ROOT,
-    env: { ...process.env, SYSTEMONE_FIXTURE: 'tests/fixtures/systemone-presale.json' },
+    env: { ...process.env, SYSTEMONE_FIXTURE: 'tests/fixtures/systemone-presale.json', RG_BUILD_NOW: NOW },
     stdio: 'ignore',
   });
   server = spawn('node_modules/.bin/astro', ['preview', '--port', String(PORT), '--outDir', OUT], { cwd: ROOT, stdio: 'ignore' });
@@ -45,16 +48,29 @@ after(async () => {
 test('VVK-Umschalter: Tab 25 h vor dem Start geöffnet → Ticket-Buttons erscheinen pünktlich', async () => {
   const page = await browser.newPage();
   // 03.01.2027 11:00 Berlin = 25 h vor dem Start (04.01.2027 12:00 Berlin)
-  await page.clock.install({ time: new Date('2027-01-03T10:00:00Z') });
+  await page.clock.install({ time: new Date(NOW) });
   await page.goto(BASE);
   const state = () =>
-    page.evaluate(() => ({
-      hints: document.querySelectorAll('#abgeblasen .date-status--presale').length,
-      buttons: [...document.querySelectorAll<HTMLAnchorElement>('#abgeblasen .date-btn')].filter((b) => !b.hidden).length,
-    }));
+    page.evaluate(() => {
+      const shown = (sel: string) =>
+        [...document.querySelectorAll<HTMLElement>(sel)].filter((e) => !e.hidden && !e.closest('[hidden]')).map((e) => e.textContent!.trim());
+      return {
+        hints: document.querySelectorAll('#abgeblasen .date-status--presale').length,
+        buttons: [...document.querySelectorAll<HTMLAnchorElement>('#abgeblasen .date-btn')].filter((b) => !b.hidden).length,
+        // Texte, die zusammen mit den Karten umschalten müssen (Review 30.11.2026)
+        heroCopy: shown('.hero-abg-copy span').join(' '),
+        heroCta: shown('.hero-abg-btn span').join(' '),
+        marquee: shown('.marquee-item span').join(' | '),
+        head: shown('.abg-intro span').join(' '),
+      };
+    });
   const before = await state();
   assert.ok(before.hints > 0, 'Vorverkaufs-Hinweise fehlen im Test-Build');
   assert.equal(before.buttons, 0);
+  assert.match(before.heroCopy, /Vorverkauf ab 04\.01\.2027, 12 Uhr/);
+  assert.equal(before.heroCta, 'Alle Termine der neuen Tour');
+  assert.match(before.marquee, /Vorverkauf ab 04\.01\.2027/);
+  assert.match(before.head, /Vorverkauf ab 04\.01\.2027/);
   // fastForward springt (fällige Timer feuern einmal, wie in einem Hintergrund-Tab) – runFor würde
   // jeden GSAP-Frame über 25 h abspulen
   await page.clock.fastForward(24 * 3600_000 + 59 * 60_000); // 11:59 am Starttag
@@ -63,6 +79,13 @@ test('VVK-Umschalter: Tab 25 h vor dem Start geöffnet → Ticket-Buttons ersche
   const afterStart = await state();
   assert.equal(afterStart.hints, 0);
   assert.equal(afterStart.buttons, before.hints);
+  assert.match(afterStart.heroCopy, /Tickets gibt’s jetzt/);
+  assert.doesNotMatch(afterStart.heroCopy, /Vorverkauf/);
+  assert.equal(afterStart.heroCta, 'Tickets für die neue Tour');
+  assert.match(afterStart.marquee, /Tickets jetzt sichern/);
+  assert.doesNotMatch(afterStart.marquee, /Vorverkauf/);
+  assert.match(afterStart.head, /Tickets sichern/);
+  assert.doesNotMatch(afterStart.head, /Vorverkauf/);
   await page.close();
 });
 

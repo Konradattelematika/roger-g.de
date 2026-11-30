@@ -72,7 +72,7 @@ const slug = (s: string) =>
           schemaDescription={abgeblasenDescription}
           dates={shows.abgeblasen}
         >
-          <AbgeblasenHead slot="head" headingId="abgeblasen-heading" compact presale={abgPresale} ticketsOpen={abgTickets.buyable} />
+          <AbgeblasenHead slot="head" headingId="abgeblasen-heading" compact presale={abgPresale} presaleAt={abgTickets.presale?.at} ticketsOpenAtPresale={abgTickets.buyableAtPresale} ticketsOpen={abgTickets.buyable} />
         </TourDates>
       )
     }

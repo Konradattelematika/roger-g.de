@@ -188,11 +188,11 @@ test('ticketState: Kaufaufforderung nur bei kaufbarem Termin, sonst VVK-Start od
   const now = new Date('2026-11-26T10:00:00Z');
   const t = (over: Partial<TourDate>): TourDate => ({ ...show('2027-10-03T19:00:00+02:00'), ...over });
   // kaufbar
-  assert.deepEqual(ticketState([t({})], now), { buyable: true, presale: null });
+  assert.deepEqual(ticketState([t({})], now), { buyable: true, presale: null, buyableAtPresale: false });
   // einziger Termin ausverkauft → weder kaufbar noch VVK
-  assert.deepEqual(ticketState([t({ soldOut: true })], now), { buyable: false, presale: null });
+  assert.deepEqual(ticketState([t({ soldOut: true })], now), { buyable: false, presale: null, buyableAtPresale: false });
   // kein Ticketlink, kein VVK-Datum
-  assert.deepEqual(ticketState([t({ ticketUrl: undefined })], now), { buyable: false, presale: null });
+  assert.deepEqual(ticketState([t({ ticketUrl: undefined })], now), { buyable: false, presale: null, buyableAtPresale: false });
   // VVK steht noch aus → frühester Start
   const s = ticketState([t({ onSale: '2026-12-05' }), t({ onSale: '2026-11-27' })], now);
   assert.equal(s.buyable, false);
@@ -206,4 +206,24 @@ test('BUILD_NOW ist für den ganzen Build fest', async () => {
   await new Promise((r) => setTimeout(r, 5));
   const b = (await import('../src/lib/dates.ts')).BUILD_NOW;
   assert.equal(a, b);
+});
+
+// ---------------------------------------------------------------- isCalendarDay
+test('isCalendarDay / presaleStart: nur existierende Kalendertage', async () => {
+  const { isCalendarDay, presaleStart } = await import('../src/lib/dates.ts');
+  assert.equal(isCalendarDay('2027-02-28'), true);
+  assert.equal(isCalendarDay('2028-02-29'), true); // Schaltjahr
+  assert.equal(isCalendarDay('2027-02-29'), false);
+  assert.equal(isCalendarDay('2027-02-30'), false);
+  assert.equal(isCalendarDay('2027-13-01'), false);
+  assert.equal(isCalendarDay(undefined), false);
+  assert.equal(presaleStart({ onSale: '2027-02-30' }, new Date('2026-12-01T00:00:00Z')), null);
+});
+
+test('ticketState: buyableAtPresale nur, wenn mit dem ersten VVK-Start ein Termin mit Ticketlink kaufbar wird', async () => {
+  const { ticketState } = await import('../src/lib/dates.ts');
+  const now = new Date('2026-11-26T10:00:00Z');
+  const t = (over: Partial<TourDate>): TourDate => ({ ...show('2027-10-03T19:00:00+02:00'), ...over });
+  assert.equal(ticketState([t({ onSale: '2026-11-27' })], now).buyableAtPresale, true);
+  assert.equal(ticketState([t({ onSale: '2026-11-27', ticketUrl: undefined })], now).buyableAtPresale, false);
 });

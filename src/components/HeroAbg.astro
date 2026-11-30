@@ -19,7 +19,8 @@ const next = nextShow(upcoming);
 const isPremiere = !!next && abgeblasen.every((d) => Date.parse(d.date) >= Date.parse(next.date));
 // „Tickets gibt’s jetzt“ nur, wenn ein kommender Termin wirklich kaufbar ist; vor dem VVK-Start
 // der Starttermin, sonst neutral (ticketState in src/lib/dates.ts, Review 30.11.2026)
-const { buyable, presale } = ticketState(abgeblasen);
+const { buyable, presale, buyableAtPresale } = ticketState(abgeblasen);
+// Ab dem VVK-Start tauscht presale-flip.ts im offenen Tab data-presale-pending gegen data-presale-open
 const cityCount = new Set(upcoming.map((d) => d.city)).size;
 const startYear = next ? new Date(next.date).getFullYear() : null;
 
@@ -68,10 +69,20 @@ const otherHref = hasUpcoming(tryout) ? '#termine' : hasUpcoming(soFreunde) ? '#
     <div class="hero-abg-bottom">
       <p class="hero-abg-copy" data-hero="sub">
         <strong>Abgeblasen? <em>Von wegen.</em></strong>
-        Das neue Soloprogramm{cityCount > 1 ? ` – ${cityCount}\u00a0Städte` : ''}{presale ? `. Vorverkauf ab ${presale.date}, ${presale.time}.` : buyable ? ', Tickets gibt’s jetzt.' : '.'}
+        Das neue Soloprogramm{cityCount > 1 ? ` – ${cityCount}\u00a0Städte` : ''}{presale ? (
+          <Fragment>
+            <span data-presale-pending={presale.at}>. Vorverkauf ab {presale.date}, {presale.time}.</span>
+            <span data-presale-open={presale.at} hidden>{buyableAtPresale ? ', Tickets gibt’s jetzt.' : '.'}</span>
+          </Fragment>
+        ) : buyable ? ', Tickets gibt’s jetzt.' : '.'}
       </p>
       <div class="hero-abg-actions" data-hero="cta">
-        <a class="btn hero-abg-btn" href="#abgeblasen">{buyable ? 'Tickets für die neue Tour' : 'Alle Termine der neuen Tour'}</a>
+        <a class="btn hero-abg-btn" href="#abgeblasen">{presale && buyableAtPresale ? (
+          <Fragment>
+            <span data-presale-pending={presale.at}>Alle Termine der neuen Tour</span>
+            <span data-presale-open={presale.at} hidden>Tickets für die neue Tour</span>
+          </Fragment>
+        ) : buyable ? 'Tickets für die neue Tour' : 'Alle Termine der neuen Tour'}</a>
         {otherHref && <a class="btn-ghost hero-abg-ghost" href={otherHref}>Try Out &amp; So Freunde</a>}
       </div>
       {next && (

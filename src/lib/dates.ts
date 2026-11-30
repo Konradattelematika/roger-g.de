@@ -51,11 +51,11 @@ export interface Presale {
  */
 export function presaleStart(
   show: Pick<TourDate, 'onSale'>,
-  now: Date = new Date(),
+  now: Date = BUILD_NOW,
   timeZone = BERLIN
 ): Presale | null {
   const day = show.onSale;
-  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  if (!isCalendarDay(day)) return null;
   const at = `${day}T${PRESALE_TIME}:00${berlinOffset(new Date(`${day}T12:00:00Z`), timeZone)}`;
   if (now.getTime() >= Date.parse(at)) return null;
   const [y, m, d] = day.split('-');
@@ -68,7 +68,24 @@ export function presaleStart(
  * Hero, Laufband, Kopf) nutzen ihn – sonst kann ein Build genau um 12:00 Uhr für denselben Termin
  * erst „Vorverkauf läuft noch nicht" und eine Zeile später das Gegenteil berechnen (Review 30.11.2026).
  */
-export const BUILD_NOW = new Date();
+export const BUILD_NOW = readBuildNow();
+
+/**
+ * Build-Zeitpunkt; Tests können ihn über RG_BUILD_NOW (ISO) festlegen, damit fest datierte Testdaten
+ * nicht mit der echten Uhr altern (tests/e2e). Im Browser gibt es kein process → echte Zeit.
+ */
+function readBuildNow(): Date {
+  const raw = typeof process !== 'undefined' ? process.env?.RG_BUILD_NOW : undefined;
+  const fixed = raw ? new Date(raw) : null;
+  return fixed && !Number.isNaN(fixed.getTime()) ? fixed : new Date();
+}
+
+/** `YYYY-MM-DD`, das einen existierenden Kalendertag bezeichnet (kein 2027-02-30). */
+export function isCalendarDay(day: string | undefined | null): day is string {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const d = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day;
+}
 
 /** Längstes Prüfintervall des Umschalters im Browser – auch Starts in Tagen/Wochen werden erreicht. */
 export const PRESALE_RECHECK_MAX_MS = 60 * 60 * 1000;
@@ -88,21 +105,24 @@ export interface TicketState {
   buyable: boolean;
   /** frühester noch nicht gestarteter Vorverkauf eines kaufbar werdenden Termins – nur wenn nichts kaufbar ist */
   presale: Presale | null;
+  /**
+   * Wird mit diesem Vorverkaufsstart ein Termin kaufbar (hat er einen Ticketlink)? Dann zeigen Hero,
+   * Laufband und Kopf im offenen Tab ab dem Start die Kaufaufforderung (presale-flip.ts).
+   */
+  buyableAtPresale: boolean;
 }
 
-/**
- * Was dürfen Hero, Laufband und Abschnittskopf über Tickets sagen? „Tickets gibt's jetzt" nur, wenn
- * wirklich ein kommender Termin kaufbar ist; sonst der nächste bekannte VVK-Start; sonst nichts davon.
- */
 export function ticketState(dates: TourDate[], now: Date = BUILD_NOW, timeZone = BERLIN): TicketState {
   const open = dates.filter((d) => !d.cancelled && !d.soldOut && !isPast(d.date, now, timeZone));
   const buyable = open.some((d) => !!d.ticketUrl && !presaleStart(d, now, timeZone));
-  if (buyable) return { buyable, presale: null };
+  if (buyable) return { buyable, presale: null, buyableAtPresale: false };
   const pending = open
-    .map((d) => presaleStart(d, now, timeZone))
-    .filter((p): p is Presale => p !== null)
-    .sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
-  return { buyable, presale: pending[0] ?? null };
+    .map((d) => ({ d, p: presaleStart(d, now, timeZone) }))
+    .filter((x): x is { d: TourDate; p: Presale } => x.p !== null)
+    .sort((x, y) => Date.parse(x.p.at) - Date.parse(y.p.at));
+  const first = pending[0]?.p ?? null;
+  const buyableAtPresale = !!first && pending.some((x) => x.p.at === first.at && !!x.d.ticketUrl);
+  return { buyable, presale: first, buyableAtPresale };
 }
 
 /**
@@ -165,14 +185,14 @@ export function nextShowLabel(show: TourDate, timeZone = BERLIN): string {
  * von `now`. Am Showtag selbst gilt die Show bis Mitternacht als bevorstehend.
  * Wird zur BUILD-Zeit ausgewertet (statische Seite) – nach jeder Show also neu deployen.
  */
-export function isPast(iso: string, now: Date = new Date(), timeZone = BERLIN): boolean {
+export function isPast(iso: string, now: Date = BUILD_NOW, timeZone = BERLIN): boolean {
   return berlinDay(iso, timeZone) < berlinDay(now, timeZone);
 }
 
 const byDate = (a: TourDate, b: TourDate) => parseIso(a.date).getTime() - parseIso(b.date).getTime();
 
 /** Früheste noch nicht vergangene Show – unabhängig von der Reihenfolge in tour.ts. */
-export function nextShow(dates: TourDate[], now: Date = new Date(), timeZone = BERLIN): TourDate | undefined {
+export function nextShow(dates: TourDate[], now: Date = BUILD_NOW, timeZone = BERLIN): TourDate | undefined {
   return dates.filter((d) => !isPast(d.date, now, timeZone)).sort(byDate)[0];
 }
 
@@ -183,7 +203,7 @@ export function nextShow(dates: TourDate[], now: Date = new Date(), timeZone = B
  */
 export function splitByPast(
   dates: TourDate[],
-  now: Date = new Date(),
+  now: Date = BUILD_NOW,
   timeZone = BERLIN
 ): { upcoming: TourDate[]; past: TourDate[] } {
   const sorted = [...dates].sort(byDate);
@@ -194,7 +214,7 @@ export function splitByPast(
 }
 
 /** Hat die Liste mindestens eine noch nicht gespielte Show? Nur dann rendert ihre Sektion (TourDates.astro). */
-export function hasUpcoming(dates: TourDate[], now: Date = new Date(), timeZone = BERLIN): boolean {
+export function hasUpcoming(dates: TourDate[], now: Date = BUILD_NOW, timeZone = BERLIN): boolean {
   return dates.some((d) => !isPast(d.date, now, timeZone));
 }
 

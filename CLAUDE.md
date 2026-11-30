@@ -152,3 +152,8 @@ nach jeder gespielten Show neu deployen.
   Hero/Laufband/Kopf nur bei wirklich kaufbarem Termin (`ticketState`); Karten-Animation nur über opacity (Links bleiben
   per Tab erreichbar); Klaviyo-Widerruf lädt andere Tabs per `storage`-Event neu. Browser-Tests: `npm run test:e2e`
   (baut mit `tests/fixtures/systemone-presale.json` nach `dist-e2e/`, Chromium via `source scripts/env.sh`).
+- Review-Fixes II (30.11.2026): Hero/Laufband/Kopf rendern vor dem VVK-Start beide Texte (`data-presale-pending` /
+  `data-presale-open`, Wert = Start-ISO), `presale-flip.ts` tauscht sie zusammen mit den Karten. `isCalendarDay` verwirft
+  unmögliche VVK-Tage. `BUILD_NOW` (per `RG_BUILD_NOW` fixierbar, für e2e) ist Default-„jetzt“ aller Datumsfunktionen.
+  www.roger-g.de leitet per 301 auf den Apex (nur ein Origin für Local Storage) – abgesichert in `tests/nginx.test.mts`.
+
