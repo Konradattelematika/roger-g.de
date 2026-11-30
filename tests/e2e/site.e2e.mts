@@ -3,13 +3,12 @@
 // Klaviyo-Widerruf über mehrere Tabs.
 // Baut die Seite mit Testdaten (tests/fixtures/systemone-presale.json, VVK-Start 04.01.2027, 12 Uhr)
 // nach dist-e2e/ und startet `astro preview`. Braucht Chromium (scripts/lib/browser.mjs, ggf. vorher
-// `source scripts/env.sh`), kein Netz – Klaviyo wird im Test durch ein leeres Skript ersetzt.
+// `source scripts/env.sh`; ohne diese Hilfsdatei genügt CHROME_PATH), kein Netz – Klaviyo wird im Test durch ein leeres Skript ersetzt.
 //   npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { chromium, type Browser } from 'playwright-core';
-import { launchOptions } from '../../scripts/lib/browser.mjs';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const PORT = 4329;
@@ -31,7 +30,11 @@ before(async () => {
     } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
-  browser = await chromium.launch(launchOptions());
+  // Chromium-Suche aus scripts/lib/browser.mjs, falls vorhanden – sonst CHROME_PATH bzw. Playwright-Standard
+  const lib = await import('../../scripts/lib/browser.mjs').catch(() => null);
+  browser = await chromium.launch(
+    lib?.launchOptions ? lib.launchOptions() : process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}
+  );
 });
 
 after(async () => {
