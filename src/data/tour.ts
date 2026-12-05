@@ -116,18 +116,21 @@ export const tourDates: TourDate[] = [
     soldOut: true,
   },
   {
-    date: '2027-01-08T20:00:00+01:00',
+    // Beginn 20:30 laut berlin.de-Ticketportal (Eventim-Daten), Stand 05.12.2026.
+    date: '2027-01-08T20:30:00+01:00',
     city: 'Berlin',
     venue: 'Mad Monkey Room',
     street: 'Danziger Straße 1',
     postalCode: '10435',
-    // TODO: Ticketlink fehlt (19.10.2026 nirgends öffentlich gelistet) → „Tickets bald"
+    // Eventim-Event 22309962 – gefunden über berlin.de/tickets (Ticketshop-Weiterleitung), ohne affiliate/utm.
+    ticketUrl: 'https://www.eventim.de/noapp/event/22309962/',
   },
   {
     date: '2027-03-10T20:00:00+01:00',
     city: 'Hamburg',
     venue: 'Reeperbahn Comedy Club',
-    // TODO: Ticketlink fehlt (VVK läuft lt. Tabelle, Link nicht auffindbar) → „Tickets bald".
+    // TODO: Ticketlink fehlt (VVK läuft lt. Tabelle, Link nicht auffindbar, zuletzt gesucht 05.12.2026)
+    // → „Tickets bald". Der Loop roger-ticketlinks sucht automatisch weiter.
     // Adresse offen: Club spielt umbaubedingt zeitweise im St. Pauli Comedy Club.
   },
 ];
@@ -275,3 +278,20 @@ export const abgeblasenName = 'Roger G – Abgeblasen';
 export const abgeblasenDescription =
   'Stand Up Comedy: „Abgeblasen" – die neue Tour von Roger G.';
 export const abgeblasenDates: TourDate[] = [];
+
+// ── Ticketlinks nachgetragen (Shows aus System One ohne Link) ──────
+// Liefert System One eine Show OHNE Ticketlink, trägt der Loop roger-ticketlinks (oder jemand von Hand)
+// den recherchierten Link hier ein. Er greift nur, solange die Show sonst keinen Link hat – sobald
+// System One selbst einen liefert, gewinnt der (Build-Log meldet den Eintrag dann als überflüssig).
+// Shows, die nur in tour.ts stehen, bekommen ihren Link direkt im Eintrag oben, nicht hier.
+export interface TicketLinkFallback {
+  /** Kalendertag der Show (Berlin), `YYYY-MM-DD` */
+  day: string;
+  city: string;
+  /** Nur nötig, wenn am selben Tag in derselben Stadt mehrere Shows laufen */
+  venue?: string;
+  ticketUrl: string;
+  /** Wo der Link gefunden wurde + Datum */
+  source: string;
+}
+export const ticketLinkFallbacks: TicketLinkFallback[] = [];

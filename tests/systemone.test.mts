@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  applyTicketFallbacks,
   classify,
   cleanEventName,
   groupOther,
@@ -554,4 +555,45 @@ test('mapShow: formal passender, aber unmöglicher VVK-Tag wird verworfen (Revie
   assert.equal(m?.onSale, undefined);
   const leap = mapShow(raw({ day: '2028-10-28', city: 'Osnabrück', tickets: { url: 'https://www.ticketmaster.de/event/x', onSaleDate: '2028-02-29T00:00:00Z', soldOut: false } }));
   assert.equal(leap?.onSale, '2028-02-29');
+});
+
+// ---------------------------------------------------------------- Nachgetragene Ticketlinks
+test('buildShows: ticketLinkFallbacks füllen nur fehlende Links (System One gewinnt), auch in „other"', () => {
+  const warnings: string[] = [];
+  const s = buildShows(
+    [
+      raw({ day: '2027-09-10', city: 'Kiel', production: { name: 'Abgeblasen' }, tickets: { url: null, onSaleDate: null, soldOut: false } }),
+      raw({ day: '2027-09-11', city: 'Ulm', production: { name: 'Abgeblasen' } }),
+      raw({ day: '2027-09-12', city: 'Bonn', production: { name: 'Anderes Programm' }, tickets: { url: null, onSaleDate: null, soldOut: false } }),
+      raw({ day: '2027-09-13', city: 'Jena', production: { name: 'Abgeblasen' }, status: { id: 1, phase: 'C' }, tickets: { url: null, onSaleDate: null, soldOut: false } }),
+    ],
+    'live',
+    (m) => warnings.push(m),
+    [
+      { day: '2027-09-10', city: 'Kiel', ticketUrl: 'https://tickets.example/kiel', source: 'Test' },
+      { day: '2027-09-11', city: 'Ulm', ticketUrl: 'https://tickets.example/ulm', source: 'Test' },
+      { day: '2027-09-12', city: 'Bonn', ticketUrl: 'https://tickets.example/bonn', source: 'Test' },
+      { day: '2027-09-13', city: 'Jena', ticketUrl: 'https://tickets.example/jena', source: 'Test' },
+      { day: '2027-09-14', city: 'Gera', ticketUrl: 'https://tickets.example/gera', source: 'Test' },
+    ]
+  );
+  const by = (city: string) => [...s.abgeblasen, ...s.other.flatMap((o) => o.dates)].find((d) => d.city === city);
+  assert.equal(by('Kiel')?.ticketUrl, 'https://tickets.example/kiel');
+  assert.equal(by('Ulm')?.ticketUrl, 'https://www.eventim.de/event/x/'); // System One gewinnt
+  assert.equal(by('Bonn')?.ticketUrl, 'https://tickets.example/bonn');
+  assert.equal(by('Jena')?.ticketUrl, undefined); // abgesagt → kein Link
+  assert.equal(s.other[0].production, 'Anderes Programm');
+  // Ulm (hat Link), Jena (abgesagt), Gera (keine Show) → je eine Warnung
+  assert.equal(warnings.filter((w) => w.startsWith('[ticketlinks]')).length, 3);
+});
+
+test('applyTicketFallbacks: mit venue nur die passende von zwei Shows am selben Tag', () => {
+  const a: TourDate = { date: '2027-05-01T18:00:00+02:00', city: 'Köln', venue: 'E-Werk' };
+  const b: TourDate = { date: '2027-05-01T21:00:00+02:00', city: 'Köln', venue: 'Gloria' };
+  const out = applyTicketFallbacks({ x: [a, b] }, [
+    { day: '2027-05-01', city: 'Köln', venue: 'Gloria', ticketUrl: 'https://t.example/g', source: 'Test' },
+  ]);
+  assert.equal(out.x[0].ticketUrl, undefined);
+  assert.equal(out.x[1].ticketUrl, 'https://t.example/g');
+  assert.equal(a.ticketUrl, undefined); // Eingabe unverändert
 });

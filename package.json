@@ -12,6 +12,7 @@
     "astro": "astro",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mts",
     "systemone:snapshot": "node scripts/systemone-snapshot.mjs",
+    "tickets:missing": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/missing-ticketlinks.mts",
     "test:e2e": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/e2e/*.e2e.mts"
   },
   "dependencies": {

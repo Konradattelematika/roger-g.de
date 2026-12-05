@@ -23,12 +23,14 @@ import {
   tourDates,
   soFreundeDates,
   abgeblasenDates,
+  ticketLinkFallbacks,
 } from './tour.ts';
 import type { TourDate } from './tour.ts';
 import snapshot from './systemone-snapshot.json' with { type: 'json' };
 import {
   SYSTEMONE_ARTIST_ID,
   SYSTEMONE_URL,
+  applyTicketFallbacks,
   groupOther,
   mapResponse,
   mergeDates,
@@ -89,7 +91,8 @@ export async function fetchSystemOne(fetchImpl: typeof fetch = fetch): Promise<S
 export function buildShows(
   raw: SystemOneShow[],
   source: Shows['source'],
-  warn: (message: string) => void = console.warn
+  warn: (message: string) => void = console.warn,
+  fallbacks = ticketLinkFallbacks
 ): Shows {
   // Jede Warnung aus mapResponse steht für einen übersprungenen Datensatz.
   let skipped = 0;
@@ -97,11 +100,23 @@ export function buildShows(
     skipped++;
     warn(message);
   });
+  const other = groupOther(api);
+  // Nachgetragene Ticketlinks (tour.ts ticketLinkFallbacks) – „other" läuft als eigene Listen mit.
+  const lists = applyTicketFallbacks(
+    {
+      tryout: mergeDates(tourDates, api.filter((a) => a.list === 'tryout'), warn),
+      soFreunde: mergeDates(soFreundeDates, api.filter((a) => a.list === 'soFreunde'), warn),
+      abgeblasen: mergeDates(abgeblasenDates, api.filter((a) => a.list === 'abgeblasen'), warn),
+      ...Object.fromEntries(other.map((o, i) => [`other${i}`, o.dates])),
+    } as Record<string, TourDate[]>,
+    fallbacks,
+    warn
+  );
   return {
-    tryout: mergeDates(tourDates, api.filter((a) => a.list === 'tryout'), warn),
-    soFreunde: mergeDates(soFreundeDates, api.filter((a) => a.list === 'soFreunde'), warn),
-    abgeblasen: mergeDates(abgeblasenDates, api.filter((a) => a.list === 'abgeblasen'), warn),
-    other: groupOther(api),
+    tryout: lists.tryout,
+    soFreunde: lists.soFreunde,
+    abgeblasen: lists.abgeblasen,
+    other: other.map((o, i) => ({ ...o, dates: lists[`other${i}`] })),
     source,
     apiCount: api.length,
     skipped,

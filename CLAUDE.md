@@ -157,3 +157,16 @@ nach jeder gespielten Show neu deployen.
   unmögliche VVK-Tage. `BUILD_NOW` (per `RG_BUILD_NOW` fixierbar, für e2e) ist Default-„jetzt“ aller Datumsfunktionen.
   www.roger-g.de leitet per 301 auf den Apex (nur ein Origin für Local Storage) – abgesichert in `tests/nginx.test.mts`.
 
+
+## Ticketlinks automatisch nachtragen (seit 05.12.2026)
+
+- `npm run tickets:missing [-- --json]` (`scripts/missing-ticketlinks.mts`) listet kommende, kaufbare Shows ohne Ticketlink
+  (tour.ts + System One live; ausverkauft/abgesagt/VVK noch nicht gestartet zählen nicht).
+- Shows nur aus tour.ts bekommen den Link direkt im Eintrag. Für System-One-Shows ohne Link gibt es `ticketLinkFallbacks`
+  am Ende von `src/data/tour.ts`. Sie greifen nur, solange System One keinen eigenen Link liefert (`applyTicketFallbacks`
+  in `src/lib/systemone.ts`); überflüssige Einträge meldet der Build-Log mit `[ticketlinks]`.
+- Skript-Loop `roger-ticketlinks` (`~/claude-cloud/loops/roger-ticketlinks/`, täglich 05:25 UTC): reiht nur bei fehlenden
+  Links einen Sonnet-Job ein (`job-prompt.md`). Der recherchiert (Erstverkauf, nie Zweitmarkt), trägt ein, pusht und
+  deployt (`deploy.sh`, force=true) – Freigabe Konrad 05.12.2026. Je Show Wiederholung nach 3/6/12/14 Tagen
+  (`state/attempts.json`), Rückfrage an Konrad ab dem 3. erfolglosen Versuch.
+- Bewährter Weg trotz Eventim-403: berlin.de/tickets → `<Show-Seite>/ticketshop/` leitet auf das Eventim-Event weiter.

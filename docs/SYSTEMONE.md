@@ -25,7 +25,8 @@ Rogers Management pflegt Termine in **System One**. Die Seite holt sie **beim Bu
   Bei einer zusammengeführten Show gewinnt System One mit echten Werten: Uhrzeit, Venue, Ticketlink, Abgesagt und der
   **Ausverkauft-Status, sobald System One ihn ausdrücklich nennt** (auch „wieder Karten da"; ohne Angabe bleibt der Stand
   aus tour.ts). Straße/PLZ aus tour.ts bleiben nur bei derselben Spielstätte. Ticketlinks aus System One werden
-  unverändert übernommen (inkl. Affiliate/UTM des Managements).
+  unverändert übernommen (inkl. Affiliate/UTM des Managements). Fehlt einer System-One-Show der Ticketlink, kann er
+  über `ticketLinkFallbacks` in tour.ts nachgetragen werden (Loop `roger-ticketlinks`, siehe CLAUDE.md).
 - **Status:** `tickets.soldOut` → „Ausverkauft"; `status.phase == "C"` oder Eventname „Abgesagt…" → „Abgesagt"
   (Karte gedimmt, JSON-LD `EventCancelled`). Uhrzeit aus `performanceTime` („20:00 Uhr"). Nennt System One keine und gibt
   es keinen tour.ts-Eintrag, trägt die Show intern den Platzhalter 20:00 und das Kennzeichen `timeUnknown`: JSON-LD

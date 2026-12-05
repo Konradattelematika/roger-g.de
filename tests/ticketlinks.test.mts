@@ -1,0 +1,30 @@
+// Tests für scripts/missing-ticketlinks.mts (Grundlage des Loops roger-ticketlinks).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { findMissing } from '../scripts/missing-ticketlinks.mts';
+import type { TourDate } from '../src/data/tour.ts';
+
+const now = new Date('2027-01-10T12:00:00+01:00');
+const d = (over: Partial<TourDate> & { date: string; city: string }): TourDate => ({ venue: 'Halle', ...over });
+
+test('findMissing: nur kommende, kaufbare Shows ohne Link; Quelle tour.ts vs. System One', () => {
+  const local = [d({ date: '2027-03-10T20:00:00+01:00', city: 'Hamburg' })];
+  const dates = [
+    d({ date: '2027-01-08T20:00:00+01:00', city: 'Berlin' }), // vorbei
+    d({ date: '2027-02-01T20:00:00+01:00', city: 'Kiel', ticketUrl: 'https://t.example/' }), // hat Link
+    d({ date: '2027-02-02T20:00:00+01:00', city: 'Ulm', soldOut: true }), // ausverkauft
+    d({ date: '2027-02-03T20:00:00+01:00', city: 'Jena', cancelled: true }), // abgesagt
+    d({ date: '2027-02-04T20:00:00+01:00', city: 'Gera', onSale: '2027-01-20' }), // VVK noch nicht
+    d({ date: '2027-02-05T20:00:00+01:00', city: 'Bonn', onSale: '2027-01-10' }), // VVK heute → zählt
+    d({ date: '2027-03-10T20:00:00+01:00', city: 'Hamburg' }),
+  ];
+  const out = findMissing([{ list: 'Try Out', dates, local }], now);
+  assert.deepEqual(
+    out.map((m) => [m.city, m.source]),
+    [
+      ['Bonn', 'systemone'],
+      ['Hamburg', 'tour.ts'],
+    ]
+  );
+  assert.equal(out[1].day, '2027-03-10');
+});

@@ -12,6 +12,7 @@ import {
   soFreundeDates,
   soFreundeDescription,
   soFreundeName,
+  ticketLinkFallbacks,
   tourDates,
   tourDescription,
   tourName,
@@ -127,6 +128,20 @@ test('Ticketlinks: gültige https-URL ohne affiliate-Parameter (wo vorhanden)', 
       );
     }
   }
+});
+
+test('Ticketlinks: nachgetragene Links (ticketLinkFallbacks) haben Tag, Stadt, Quelle und eine https-URL ohne Tracking', () => {
+  for (const f of ticketLinkFallbacks) {
+    assert.match(f.day, /^\d{4}-\d{2}-\d{2}$/, `${f.city}: day "${f.day}" ist kein YYYY-MM-DD`);
+    assert.ok(f.city.trim() && f.source.trim(), `${f.day}: city/source fehlt`);
+    const url = new URL(f.ticketUrl);
+    assert.equal(url.protocol, 'https:', `${f.day} ${f.city}: kein https-Link`);
+    for (const p of ['affiliate', 'utm_source', 'utm_medium', 'utm_campaign']) {
+      assert.equal(url.searchParams.has(p), false, `${f.day} ${f.city}: Tracking-Parameter ${p} entfernen`);
+    }
+  }
+  const keys = ticketLinkFallbacks.map((f) => `${f.day}|${f.city}|${f.venue ?? ''}`);
+  assert.equal(new Set(keys).size, keys.length, 'doppelter Eintrag in ticketLinkFallbacks');
 });
 
 // ---------------------------------------------------------------- Texte

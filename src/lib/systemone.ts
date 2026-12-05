@@ -13,7 +13,7 @@
 //   production.name  Programmname (z. B. „Der Rest ist Hausaufgabe")
 //   eventName        Anzeigename („Solo: …", „Preview: …", „Premiere: …")
 import { berlinOffset, isCalendarDay } from './dates.ts';
-import type { TourDate } from '../data/tour.ts';
+import type { TicketLinkFallback, TourDate } from '../data/tour.ts';
 
 export const SYSTEMONE_URL =
   'https://client.systemonesoftware.com/api/v1/shows/857d1e6c948d4788961e4968cc7cc061';
@@ -386,4 +386,42 @@ export function groupOther(api: ApiTourDate[]): ExtraList[] {
   return [...groups.entries()]
     .map(([production, dates]) => ({ production, dates: mergeDates([], dates) }))
     .sort((a, b) => new Date(a.dates[0].date).getTime() - new Date(b.dates[0].date).getTime());
+}
+
+/**
+ * Nachgetragene Ticketlinks (`ticketLinkFallbacks` in tour.ts) in die fertigen Listen einsetzen –
+ * nur bei Shows OHNE eigenen Link (System One bzw. tour.ts-Eintrag gewinnt immer). Zuordnung über
+ * Kalendertag + Stadt (wie beim Merge), bei angegebenem `venue` zusätzlich dieselbe Spielstätte.
+ * Abgesagte Shows bekommen keinen Link. Einträge, die nichts (mehr) bewirken, meldet `warn`
+ * (Show weg/verlegt oder System One liefert inzwischen selbst einen Link) – dann aus tour.ts löschen.
+ * Verändert die Listen nicht, sondern gibt neue zurück.
+ */
+export function applyTicketFallbacks<T extends Record<string, TourDate[]>>(
+  lists: T,
+  fallbacks: TicketLinkFallback[],
+  warn: (message: string) => void = () => {}
+): T {
+  const used = new Set<TicketLinkFallback>();
+  const out = {} as Record<string, TourDate[]>;
+  for (const [key, dates] of Object.entries(lists)) {
+    out[key] = dates.map((d) => {
+      const fb = fallbacks.find((f) => {
+        const probe: TourDate = { date: `${f.day}T00:00:00+00:00`, city: f.city, venue: f.venue ?? d.venue };
+        return sameShow(d, probe) && (!f.venue || sameVenue(d, probe));
+      });
+      if (!fb) return d;
+      if (d.ticketUrl || d.cancelled) return d;
+      used.add(fb);
+      return { ...d, ticketUrl: fb.ticketUrl };
+    });
+  }
+  for (const f of fallbacks) {
+    if (!used.has(f)) {
+      warn(
+        `[ticketlinks] ${f.day} ${f.city}: nachgetragener Ticketlink wird nicht gebraucht (Show nicht gefunden, ` +
+          `abgesagt oder hat schon einen Link) – Eintrag in ticketLinkFallbacks (tour.ts) entfernen.`
+      );
+    }
+  }
+  return out as T;
 }
