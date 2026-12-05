@@ -164,8 +164,9 @@ nach jeder gespielten Show neu deployen.
   (tour.ts + System One live; ausverkauft/abgesagt/VVK noch nicht gestartet zählen nicht).
 - Shows nur aus tour.ts bekommen den Link direkt im Eintrag. Für System-One-Shows ohne Link gibt es `ticketLinkFallbacks`
   am Ende von `src/data/tour.ts`. Sie greifen nur, solange System One keinen eigenen Link liefert (`applyTicketFallbacks`
-  in `src/lib/systemone.ts`) und nur, wenn sie über alle Listen genau EINE Show treffen (sonst `venue`/`time` ergänzen);
-  mehrdeutige und überflüssige Einträge meldet der Build-Log mit `[ticketlinks]`.
+  in `src/lib/systemone.ts`), sind per Pflichtfeldern `venue` + `time` an genau eine Vorstellung gebunden (Ersatz-
+  oder umgelegte Shows erben den Link nie) und greifen nur bei genau EINEM Treffer über alle Listen (abgesagte zählen
+  mit); mehrdeutige, unvollständige und überflüssige Einträge meldet der Build-Log mit `[ticketlinks]`.
 - Skript-Loop `roger-ticketlinks` (`~/claude-cloud/loops/roger-ticketlinks/`, täglich 05:25 UTC): reiht nur bei fehlenden
   Links einen Sonnet-Job ein (`job-prompt.md`). Der recherchiert (Erstverkauf, nie Zweitmarkt), trägt ein, pusht und
   deployt (`deploy.sh`, force=true) – Freigabe Konrad 05.12.2026. Je Show Wiederholung nach 3/6/12/14 Tagen

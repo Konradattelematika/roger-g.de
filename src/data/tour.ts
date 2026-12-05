@@ -290,10 +290,11 @@ export interface TicketLinkFallback {
   /** Kalendertag der Show (Berlin), `YYYY-MM-DD` */
   day: string;
   city: string;
-  /** Nur nötig, wenn am selben Tag in derselben Stadt mehrere Shows laufen (sonst greift der Eintrag nicht) */
-  venue?: string;
-  /** Beginn `HH:MM` – nötig, wenn dieselbe Spielstätte am Tag mehrere Vorstellungen hat */
-  time?: string;
+  /** Spielstätte wie in der Terminliste – Pflicht, bindet den Link an genau diese Vorstellung */
+  venue: string;
+  /** Beginn `HH:MM` wie in der Terminliste – Pflicht. Ändert System One die Uhrzeit oder ersetzt die
+   *  Vorstellung, greift der Eintrag nicht mehr (Build-Log-Warnung) und der Wächter sucht neu. */
+  time: string;
   ticketUrl: string;
   /** Wo der Link gefunden wurde + Datum */
   source: string;

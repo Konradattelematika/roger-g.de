@@ -391,11 +391,11 @@ export function groupOther(api: ApiTourDate[]): ExtraList[] {
 /**
  * Nachgetragene Ticketlinks (`ticketLinkFallbacks` in tour.ts) in die fertigen Listen einsetzen –
  * nur bei Shows OHNE eigenen Link (System One bzw. tour.ts-Eintrag gewinnt immer). Zuordnung über
- * Kalendertag + Stadt (wie beim Merge); `venue` (dieselbe Spielstätte) und `time` (Beginn HH:MM)
- * grenzen weiter ein. Ein Fallback greift nur, wenn über ALLE Listen genau EINE Show passt – abgesagte
- * zählen bei dieser Zuordnung mit, damit eine Ersatz-Vorstellung nie den Link einer abgesagten erbt.
- * Bei mehreren Treffern (z. B. 18- und 21-Uhr-Vorstellung) wird nichts gesetzt und `warn` verlangt
- * `venue`/`time`; ist der eine Treffer abgesagt, bekommt er keinen Link. Einträge, die nichts (mehr) bewirken, meldet `warn` ebenfalls (Show weg/verlegt
+ * Kalendertag + Stadt (wie beim Merge) + dieselbe Spielstätte + exakt dieselbe Beginnzeit (`venue` und
+ * `time` sind Pflicht; Einträge ohne sie werden mit Warnung ignoriert). So erbt eine Ersatz-Vorstellung
+ * (andere Uhrzeit) nie den Link der ursprünglichen – auch nicht, wenn diese ganz aus System One
+ * verschwindet. Ein Fallback greift nur, wenn über ALLE Listen genau EINE Show passt – abgesagte zählen
+ * mit; ist der Treffer abgesagt, bekommt er keinen Link. Bei mehreren Treffern wird nichts gesetzt. Einträge, die nichts (mehr) bewirken, meldet `warn` ebenfalls (Show weg/verlegt
  * oder System One liefert inzwischen selbst einen Link) – dann aus tour.ts löschen.
  * Verändert die Listen nicht, sondern gibt neue zurück.
  */
@@ -405,22 +405,22 @@ export function applyTicketFallbacks<T extends Record<string, TourDate[]>>(
   warn: (message: string) => void = () => {}
 ): T {
   const matches = (f: TicketLinkFallback, d: TourDate): boolean => {
-    const probe: TourDate = { date: `${f.day}T00:00:00+00:00`, city: f.city, venue: f.venue ?? d.venue };
-    return (
-      sameShow(d, probe) &&
-      (!f.venue || sameVenue(d, probe)) &&
-      (!f.time || d.date.slice(11, 16) === f.time)
-    );
+    const probe: TourDate = { date: `${f.day}T00:00:00+00:00`, city: f.city, venue: f.venue };
+    return sameShow(d, probe) && sameVenue(d, probe) && d.date.slice(11, 16) === f.time;
   };
   const all = Object.values(lists).flat();
   const target = new Map<TourDate, string>();
   for (const f of fallbacks) {
-    const label = `${f.day} ${f.city}${f.venue ? ` (${f.venue})` : ''}${f.time ? ` ${f.time}` : ''}`;
+    const label = `${f.day} ${f.city} (${f.venue ?? '?'}) ${f.time ?? '?'}`;
+    if (!f.venue?.trim() || !/^\d{2}:\d{2}$/.test(f.time ?? '')) {
+      warn(`[ticketlinks] ${label}: venue und time (HH:MM) fehlen – Eintrag in ticketLinkFallbacks (tour.ts) ergänzen, er greift so nicht.`);
+      continue;
+    }
     const hits = all.filter((d) => matches(f, d));
     if (hits.length > 1) {
       warn(
         `[ticketlinks] ${label}: nachgetragener Ticketlink passt auf ${hits.length} Shows – nicht gesetzt. ` +
-          `In ticketLinkFallbacks (tour.ts) venue und/oder time ergänzen.`
+          `Doppelte Show? Eintrag in ticketLinkFallbacks (tour.ts) prüfen.`
       );
     } else if (hits.length === 0 || hits[0].cancelled || hits[0].ticketUrl || target.has(hits[0])) {
       warn(
