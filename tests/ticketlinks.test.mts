@@ -28,3 +28,21 @@ test('findMissing: nur kommende, kaufbare Shows ohne Link; Quelle tour.ts vs. Sy
   );
   assert.equal(out[1].day, '2027-03-10');
 });
+
+test('findMissing: nennt bei System-One-Shows die System-One-ID (nur bei eindeutigem Gegenstück)', () => {
+  const show = d({ date: '2027-04-01T19:00:00+02:00', city: 'Kiel', venue: 'Halle' });
+  const twin = d({ date: '2027-04-02T20:00:00+02:00', city: 'Ulm', venue: 'Roxy' });
+  const api = [
+    { ...show, systemOneId: 501 },
+    { ...twin, systemOneId: 601 },
+    { ...twin, systemOneId: 602 }, // zwei gleiche Datensätze → keine ID raten
+  ] as never;
+  const out = findMissing([{ list: 'Abgeblasen', dates: [show, twin], local: [] }], now, api);
+  assert.deepEqual(
+    out.map((m) => [m.city, m.source, m.systemOneId]),
+    [
+      ['Kiel', 'systemone', 501],
+      ['Ulm', 'systemone', undefined],
+    ]
+  );
+});

@@ -558,23 +558,33 @@ test('mapShow: formal passender, aber unmöglicher VVK-Tag wird verworfen (Revie
 });
 
 // ---------------------------------------------------------------- Nachgetragene Ticketlinks
-test('buildShows: ticketLinkFallbacks füllen nur fehlende Links (System One gewinnt), auch in „other"', () => {
+const noLink = { url: null, onSaleDate: null, soldOut: false };
+const fbFor = (systemOneId: number, day: string, city: string, url: string) => ({
+  systemOneId,
+  day,
+  city,
+  venue: 'Halle X',
+  ticketUrl: url,
+  source: 'Test',
+});
+
+test('buildShows: ticketLinkFallbacks füllen per System-One-ID nur fehlende Links (System One gewinnt), auch in „other"', () => {
   const warnings: string[] = [];
   const s = buildShows(
     [
-      raw({ day: '2027-09-10', city: 'Kiel', production: { name: 'Abgeblasen' }, tickets: { url: null, onSaleDate: null, soldOut: false } }),
-      raw({ day: '2027-09-11', city: 'Ulm', production: { name: 'Abgeblasen' } }),
-      raw({ day: '2027-09-12', city: 'Bonn', production: { name: 'Anderes Programm' }, tickets: { url: null, onSaleDate: null, soldOut: false } }),
-      raw({ day: '2027-09-13', city: 'Jena', production: { name: 'Abgeblasen' }, status: { id: 1, phase: 'C' }, tickets: { url: null, onSaleDate: null, soldOut: false } }),
+      raw({ id: 1, day: '2027-09-10', city: 'Kiel', production: { name: 'Abgeblasen' }, tickets: noLink }),
+      raw({ id: 2, day: '2027-09-11', city: 'Ulm', production: { name: 'Abgeblasen' } }),
+      raw({ id: 3, day: '2027-09-12', city: 'Bonn', production: { name: 'Anderes Programm' }, tickets: noLink }),
+      raw({ id: 4, day: '2027-09-13', city: 'Jena', production: { name: 'Abgeblasen' }, status: { id: 1, phase: 'C' }, tickets: noLink }),
     ],
     'live',
     (m) => warnings.push(m),
     [
-      { day: '2027-09-10', city: 'Kiel', venue: 'Halle X', time: '20:00', ticketUrl: 'https://tickets.example/kiel', source: 'Test' },
-      { day: '2027-09-11', city: 'Ulm', venue: 'Halle X', time: '20:00', ticketUrl: 'https://tickets.example/ulm', source: 'Test' },
-      { day: '2027-09-12', city: 'Bonn', venue: 'Halle X', time: '20:00', ticketUrl: 'https://tickets.example/bonn', source: 'Test' },
-      { day: '2027-09-13', city: 'Jena', venue: 'Halle X', time: '20:00', ticketUrl: 'https://tickets.example/jena', source: 'Test' },
-      { day: '2027-09-14', city: 'Gera', venue: 'Halle X', time: '20:00', ticketUrl: 'https://tickets.example/gera', source: 'Test' },
+      fbFor(1, '2027-09-10', 'Kiel', 'https://tickets.example/kiel'),
+      fbFor(2, '2027-09-11', 'Ulm', 'https://tickets.example/ulm'),
+      fbFor(3, '2027-09-12', 'Bonn', 'https://tickets.example/bonn'),
+      fbFor(4, '2027-09-13', 'Jena', 'https://tickets.example/jena'),
+      fbFor(99, '2027-09-14', 'Gera', 'https://tickets.example/gera'),
     ]
   );
   const by = (city: string) => [...s.abgeblasen, ...s.other.flatMap((o) => o.dates)].find((d) => d.city === city);
@@ -583,74 +593,54 @@ test('buildShows: ticketLinkFallbacks füllen nur fehlende Links (System One gew
   assert.equal(by('Bonn')?.ticketUrl, 'https://tickets.example/bonn');
   assert.equal(by('Jena')?.ticketUrl, undefined); // abgesagt → kein Link
   assert.equal(s.other[0].production, 'Anderes Programm');
-  // Ulm (hat Link), Jena (abgesagt), Gera (keine Show) → je eine Warnung
+  assert.equal(by('Kiel')?.['systemOneId' as keyof TourDate], undefined); // ID bleibt intern
+  // Ulm (hat Link), Jena (abgesagt), Gera (nicht in System One) → je eine Warnung
   assert.equal(warnings.filter((w) => w.startsWith('[ticketlinks]')).length, 3);
 });
 
-test('applyTicketFallbacks: mit venue nur die passende von zwei Shows am selben Tag', () => {
-  const a: TourDate = { date: '2027-05-01T18:00:00+02:00', city: 'Köln', venue: 'E-Werk' };
-  const b: TourDate = { date: '2027-05-01T21:00:00+02:00', city: 'Köln', venue: 'Gloria' };
-  const out = applyTicketFallbacks({ x: [a, b] }, [
-    { day: '2027-05-01', city: 'Köln', venue: 'Gloria', time: '21:00', ticketUrl: 'https://t.example/g', source: 'Test' },
-  ]);
-  assert.equal(out.x[0].ticketUrl, undefined);
-  assert.equal(out.x[1].ticketUrl, 'https://t.example/g');
-  assert.equal(a.ticketUrl, undefined); // Eingabe unverändert
-});
-
-test('applyTicketFallbacks: zwei Vorstellungen derselben Spielstätte in verschiedenen Listen – time trifft genau die eine, ohne venue/time greift nichts', () => {
-  const early: TourDate = { date: '2027-05-01T18:00:00+02:00', city: 'Köln', venue: 'E-Werk' };
-  const late: TourDate = { date: '2027-05-01T21:00:00+02:00', city: 'Köln', venue: 'E-Werk' };
-  const exact = applyTicketFallbacks({ a: [early], b: [late] }, [
-    { day: '2027-05-01', city: 'Köln', venue: 'E-Werk', time: '18:00', ticketUrl: 'https://t.example/18', source: 'Test' },
-  ]);
-  assert.equal(exact.a[0].ticketUrl, 'https://t.example/18');
-  assert.equal(exact.b[0].ticketUrl, undefined);
-
-  // Alter Eintrag ohne time (z. B. von Hand): wird ignoriert und gemeldet, statt zu raten
-  const warnings: string[] = [];
-  const vague = applyTicketFallbacks(
-    { a: [early], b: [late] },
-    [{ day: '2027-05-01', city: 'Köln', venue: 'E-Werk', ticketUrl: 'https://t.example/18', source: 'Test' } as never],
-    (m) => warnings.push(m)
+test('ticketLinkFallbacks: Programmwechsel zur selben Zeit im selben Haus – die neue Show (neue ID) erbt den Link nicht', () => {
+  const fb = [fbFor(10, '2027-05-01', 'Köln', 'https://t.example/tryout')];
+  // Feed 1: Try-out 18:00 im E-Werk ohne Link → bekommt den nachgetragenen Link
+  const first = buildShows(
+    [raw({ id: 10, day: '2027-05-01', city: 'Köln', performanceTime: '18:00 Uhr', production: { name: 'Try Out Tour 27' }, tickets: noLink })],
+    'live',
+    () => {},
+    fb
   );
-  assert.equal(vague.a[0].ticketUrl, undefined);
-  assert.equal(vague.b[0].ticketUrl, undefined);
-  assert.match(warnings.join('\n'), /venue und time/);
+  assert.equal(first.tryout.find((d) => d.city === 'Köln')?.ticketUrl, 'https://t.example/tryout');
+  // Feed 2: Try-out entfällt, stattdessen Abgeblasen um 18:00 im selben Haus (neue ID), ohne Link
+  const warnings: string[] = [];
+  const second = buildShows(
+    [raw({ id: 11, day: '2027-05-01', city: 'Köln', performanceTime: '18:00 Uhr', production: { name: 'Abgeblasen' }, tickets: noLink })],
+    'live',
+    (m) => warnings.push(m),
+    fb
+  );
+  assert.equal(second.abgeblasen.find((d) => d.city === 'Köln')?.ticketUrl, undefined);
+  assert.match(warnings.join('\n'), /nicht \(mehr\) in System One/);
 });
 
-test('applyTicketFallbacks: hat die einzige passende Show schon einen Link, bleibt er und der Eintrag wird gemeldet', () => {
+test('applyTicketFallbacks: Absage, Verlegung und doppelte Einträge setzen keinen Link', () => {
+  const api = mapResponse(
+    [
+      raw({ id: 20, day: '2027-05-01', city: 'Köln', tickets: noLink, status: { id: 1, phase: 'C' } }),
+      raw({ id: 21, day: '2027-05-09', city: 'Ulm', tickets: noLink }),
+      raw({ id: 22, day: '2027-05-10', city: 'Gera', tickets: noLink }),
+    ],
+    ROGER
+  );
   const warnings: string[] = [];
-  const d: TourDate = { date: '2027-05-02T20:00:00+02:00', city: 'Ulm', venue: 'Roxy', ticketUrl: 'https://so.example/' };
   const out = applyTicketFallbacks(
-    { x: [d] },
-    [{ day: '2027-05-02', city: 'Ulm', venue: 'Roxy', time: '20:00', ticketUrl: 'https://t.example/u', source: 'Test' }],
+    api,
+    [
+      fbFor(20, '2027-05-01', 'Köln', 'https://t.example/a'), // abgesagt
+      fbFor(21, '2027-05-02', 'Ulm', 'https://t.example/b'), // verlegt (Tag passt nicht mehr)
+      fbFor(22, '2027-05-10', 'Gera', 'https://t.example/c'),
+      fbFor(22, '2027-05-10', 'Gera', 'https://t.example/d'), // doppelt → der erste gilt
+    ],
     (m) => warnings.push(m)
   );
-  assert.equal(out.x[0].ticketUrl, 'https://so.example/');
-  assert.match(warnings.join('\n'), /nicht gebraucht/);
-});
-
-test('applyTicketFallbacks: Absage + neue Vorstellung im selben Haus – der Link geht NICHT auf die neue Show über', () => {
-  // Fallback für die einzige 18-Uhr-Show; dann: 18 Uhr abgesagt, neue 21-Uhr-Show ohne Link
-  const fb = [{ day: '2027-05-01', city: 'Köln', venue: 'E-Werk', time: '18:00', ticketUrl: 'https://t.example/18', source: 'Test' }];
-  const before = applyTicketFallbacks({ x: [{ date: '2027-05-01T18:00:00+02:00', city: 'Köln', venue: 'E-Werk' }] }, fb);
-  assert.equal(before.x[0].ticketUrl, 'https://t.example/18');
-
-  const warnings: string[] = [];
-  const cancelled: TourDate = { date: '2027-05-01T18:00:00+02:00', city: 'Köln', venue: 'E-Werk', cancelled: true };
-  const replacement: TourDate = { date: '2027-05-01T21:00:00+02:00', city: 'Köln', venue: 'E-Werk' };
-  const after = applyTicketFallbacks({ a: [cancelled], b: [replacement] }, fb, (m) => warnings.push(m));
-  assert.equal(after.a[0].ticketUrl, undefined);
-  assert.equal(after.b[0].ticketUrl, undefined);
-  assert.match(warnings.join('\n'), /nicht gebraucht/);
-});
-
-test('applyTicketFallbacks: ursprüngliche Show verschwindet ganz, nur die Ersatzvorstellung bleibt – ihr Link bleibt leer', () => {
-  const fb = [{ day: '2027-05-01', city: 'Köln', venue: 'E-Werk', time: '18:00', ticketUrl: 'https://t.example/18', source: 'Test' }];
-  const warnings: string[] = [];
-  const replacement: TourDate = { date: '2027-05-01T21:00:00+02:00', city: 'Köln', venue: 'E-Werk' };
-  const out = applyTicketFallbacks({ x: [replacement] }, fb, (m) => warnings.push(m));
-  assert.equal(out.x[0].ticketUrl, undefined);
-  assert.match(warnings.join('\n'), /nicht gebraucht/);
+  assert.deepEqual(out.map((a) => a.ticketUrl), [undefined, undefined, 'https://t.example/c']);
+  assert.equal(warnings.length, 3);
+  assert.equal(api[2].ticketUrl, undefined); // Eingabe unverändert
 });

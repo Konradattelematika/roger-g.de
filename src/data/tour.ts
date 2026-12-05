@@ -283,18 +283,18 @@ export const abgeblasenDates: TourDate[] = [];
 
 // ── Ticketlinks nachgetragen (Shows aus System One ohne Link) ──────
 // Liefert System One eine Show OHNE Ticketlink, trägt der Loop roger-ticketlinks (oder jemand von Hand)
-// den recherchierten Link hier ein. Er greift nur, solange die Show sonst keinen Link hat – sobald
-// System One selbst einen liefert, gewinnt der (Build-Log meldet den Eintrag dann als überflüssig).
+// den recherchierten Link hier ein – gebunden an die System-One-Show-ID. Er greift nur, solange die Show
+// sonst keinen Link hat; sobald System One selbst einen liefert, gewinnt der (Build-Log `[ticketlinks]`).
 // Shows, die nur in tour.ts stehen, bekommen ihren Link direkt im Eintrag oben, nicht hier.
 export interface TicketLinkFallback {
-  /** Kalendertag der Show (Berlin), `YYYY-MM-DD` */
+  /** ID der Show in System One (`npm run tickets:missing -- --json` nennt sie) – bindet den Link an genau
+   *  diese Vorstellung; eine neue/ersetzte Show (neue ID) erbt ihn nie */
+  systemOneId: number;
+  /** Kalendertag der Show (Berlin), `YYYY-MM-DD` – Kontrolle: bei Verlegung greift der Eintrag nicht */
   day: string;
+  /** Stadt und Spielstätte nur zur Lesbarkeit */
   city: string;
-  /** Spielstätte wie in der Terminliste – Pflicht, bindet den Link an genau diese Vorstellung */
   venue: string;
-  /** Beginn `HH:MM` wie in der Terminliste – Pflicht. Ändert System One die Uhrzeit oder ersetzt die
-   *  Vorstellung, greift der Eintrag nicht mehr (Build-Log-Warnung) und der Wächter sucht neu. */
-  time: string;
   ticketUrl: string;
   /** Wo der Link gefunden wurde + Datum */
   source: string;

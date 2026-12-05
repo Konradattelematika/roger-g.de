@@ -389,51 +389,33 @@ export function groupOther(api: ApiTourDate[]): ExtraList[] {
 }
 
 /**
- * Nachgetragene Ticketlinks (`ticketLinkFallbacks` in tour.ts) in die fertigen Listen einsetzen –
- * nur bei Shows OHNE eigenen Link (System One bzw. tour.ts-Eintrag gewinnt immer). Zuordnung über
- * Kalendertag + Stadt (wie beim Merge) + dieselbe Spielstätte + exakt dieselbe Beginnzeit (`venue` und
- * `time` sind Pflicht; Einträge ohne sie werden mit Warnung ignoriert). So erbt eine Ersatz-Vorstellung
- * (andere Uhrzeit) nie den Link der ursprünglichen – auch nicht, wenn diese ganz aus System One
- * verschwindet. Ein Fallback greift nur, wenn über ALLE Listen genau EINE Show passt – abgesagte zählen
- * mit; ist der Treffer abgesagt, bekommt er keinen Link. Bei mehreren Treffern wird nichts gesetzt. Einträge, die nichts (mehr) bewirken, meldet `warn` ebenfalls (Show weg/verlegt
- * oder System One liefert inzwischen selbst einen Link) – dann aus tour.ts löschen.
- * Verändert die Listen nicht, sondern gibt neue zurück.
+ * Nachgetragene Ticketlinks (`ticketLinkFallbacks` in tour.ts) in die System-One-Shows einsetzen – VOR dem
+ * Zusammenführen, denn sie hängen an der System-One-Show-ID (`systemOneId`), nicht an Ort/Zeit. Eine neue
+ * Show (anderes Programm, Ersatz-Vorstellung, gleiche Zeit im selben Haus) hat eine neue ID und erbt den
+ * Link deshalb nie. Gesetzt wird nur, wenn die Show keinen eigenen Link hat, nicht abgesagt ist und noch
+ * am eingetragenen Tag stattfindet (verlegt → nicht setzen, Link neu prüfen). Alles andere meldet `warn`;
+ * solche Einträge aus tour.ts entfernen. Verändert die Eingabe nicht.
  */
-export function applyTicketFallbacks<T extends Record<string, TourDate[]>>(
-  lists: T,
+export function applyTicketFallbacks(
+  api: ApiTourDate[],
   fallbacks: TicketLinkFallback[],
   warn: (message: string) => void = () => {}
-): T {
-  const matches = (f: TicketLinkFallback, d: TourDate): boolean => {
-    const probe: TourDate = { date: `${f.day}T00:00:00+00:00`, city: f.city, venue: f.venue };
-    return sameShow(d, probe) && sameVenue(d, probe) && d.date.slice(11, 16) === f.time;
-  };
-  const all = Object.values(lists).flat();
-  const target = new Map<TourDate, string>();
+): ApiTourDate[] {
+  const links = new Map<number, string>();
   for (const f of fallbacks) {
-    const label = `${f.day} ${f.city} (${f.venue ?? '?'}) ${f.time ?? '?'}`;
-    if (!f.venue?.trim() || !/^\d{2}:\d{2}$/.test(f.time ?? '')) {
-      warn(`[ticketlinks] ${label}: venue und time (HH:MM) fehlen – Eintrag in ticketLinkFallbacks (tour.ts) ergänzen, er greift so nicht.`);
+    const label = `${f.day} ${f.city} (System-One-ID ${f.systemOneId})`;
+    const hit = api.find((a) => a.systemOneId === f.systemOneId);
+    let problem = '';
+    if (!hit) problem = 'Show nicht (mehr) in System One';
+    else if (hit.date.slice(0, 10) !== f.day) problem = `Show auf ${hit.date.slice(0, 10)} verlegt – Link neu prüfen`;
+    else if (hit.cancelled) problem = 'Show abgesagt';
+    else if (hit.ticketUrl) problem = 'System One liefert inzwischen selbst einen Link';
+    else if (links.has(f.systemOneId)) problem = 'doppelter Eintrag';
+    if (problem) {
+      warn(`[ticketlinks] ${label}: nachgetragener Ticketlink nicht gesetzt (${problem}) – Eintrag in ticketLinkFallbacks (tour.ts) prüfen/entfernen.`);
       continue;
     }
-    const hits = all.filter((d) => matches(f, d));
-    if (hits.length > 1) {
-      warn(
-        `[ticketlinks] ${label}: nachgetragener Ticketlink passt auf ${hits.length} Shows – nicht gesetzt. ` +
-          `Doppelte Show? Eintrag in ticketLinkFallbacks (tour.ts) prüfen.`
-      );
-    } else if (hits.length === 0 || hits[0].cancelled || hits[0].ticketUrl || target.has(hits[0])) {
-      warn(
-        `[ticketlinks] ${label}: nachgetragener Ticketlink wird nicht gebraucht (Show nicht gefunden, ` +
-          `abgesagt, hat schon einen Link oder doppelter Eintrag) – Eintrag in ticketLinkFallbacks (tour.ts) entfernen.`
-      );
-    } else {
-      target.set(hits[0], f.ticketUrl);
-    }
+    links.set(f.systemOneId, f.ticketUrl);
   }
-  const out = {} as Record<string, TourDate[]>;
-  for (const [key, dates] of Object.entries(lists)) {
-    out[key] = dates.map((d) => (target.has(d) ? { ...d, ticketUrl: target.get(d) } : d));
-  }
-  return out as T;
+  return api.map((a) => (links.has(a.systemOneId) ? { ...a, ticketUrl: links.get(a.systemOneId) } : a));
 }

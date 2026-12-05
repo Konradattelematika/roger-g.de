@@ -8,12 +8,13 @@
 // abgesagt und nicht ausverkauft ist, keinen ticketUrl hat und ihr Vorverkauf (onSale) schon begonnen hat
 // bzw. keiner bekannt ist. `source` sagt, wo der Link hingehört:
 //   tour.ts   → ticketUrl direkt im Eintrag in src/data/tour.ts setzen
-//   systemone → Eintrag in ticketLinkFallbacks (src/data/tour.ts) anlegen
+//   systemone → Eintrag in ticketLinkFallbacks (src/data/tour.ts) mit der hier genannten systemOneId anlegen
 import { loadShows } from '../src/data/shows.ts';
 import { abgeblasenDates, soFreundeDates, tourDates } from '../src/data/tour.ts';
 import type { TourDate } from '../src/data/tour.ts';
 import { BUILD_NOW, berlinDay, isPast } from '../src/lib/dates.ts';
-import { sameShow } from '../src/lib/systemone.ts';
+import { sameShow, sameVenue } from '../src/lib/systemone.ts';
+import type { ApiTourDate } from '../src/lib/systemone.ts';
 
 export interface MissingTicketLink {
   list: string;
@@ -26,11 +27,14 @@ export interface MissingTicketLink {
   timeUnknown?: boolean;
   onSale?: string;
   source: 'tour.ts' | 'systemone';
+  /** Nur bei source systemone: ID der Show in System One (für ticketLinkFallbacks) */
+  systemOneId?: number;
 }
 
 export function findMissing(
   lists: Array<{ list: string; dates: TourDate[]; local: TourDate[] }>,
-  now: Date = BUILD_NOW
+  now: Date = BUILD_NOW,
+  systemOne: ApiTourDate[] = []
 ): MissingTicketLink[] {
   const today = berlinDay(now);
   const out: MissingTicketLink[] = [];
@@ -38,6 +42,14 @@ export function findMissing(
     for (const d of dates) {
       if (d.ticketUrl || d.cancelled || d.soldOut || isPast(d.date, now)) continue;
       if (d.onSale && d.onSale > today) continue; // VVK noch nicht gestartet – Link kommt meist mit System One
+      const fromTour = local.some((l) => sameShow(l, d));
+      // Die zusammengeführte Karte trägt keine ID mehr – Gegenstück in System One über Tag, Stadt,
+      // Spielstätte und Beginn suchen; nur ein eindeutiger Treffer wird genannt.
+      const ids = fromTour
+        ? []
+        : systemOne
+            .filter((a) => !a.ticketUrl && sameShow(a, d) && sameVenue(a, d) && a.date === d.date)
+            .map((a) => a.systemOneId);
       out.push({
         list,
         day: d.date.slice(0, 10),
@@ -48,7 +60,8 @@ export function findMissing(
         ...(d.postalCode ? { postalCode: d.postalCode } : {}),
         ...(d.timeUnknown ? { timeUnknown: true } : {}),
         ...(d.onSale ? { onSale: d.onSale } : {}),
-        source: local.some((l) => sameShow(l, d)) ? 'tour.ts' : 'systemone',
+        source: fromTour ? 'tour.ts' : 'systemone',
+        ...(ids.length === 1 ? { systemOneId: ids[0] } : {}),
       });
     }
   }
@@ -64,7 +77,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     { list: 'So Freunde!', dates: shows.soFreunde, local: soFreundeDates },
     { list: 'Abgeblasen', dates: shows.abgeblasen, local: abgeblasenDates },
     ...shows.other.map((o) => ({ list: o.production, dates: o.dates, local: [] })),
-  ]);
+  ], BUILD_NOW, shows.systemOne);
   if (json) {
     console.log(JSON.stringify(missing, null, 2));
   } else if (missing.length === 0) {
