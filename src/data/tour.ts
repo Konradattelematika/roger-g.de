@@ -129,9 +129,11 @@ export const tourDates: TourDate[] = [
     date: '2027-03-10T20:00:00+01:00',
     city: 'Hamburg',
     venue: 'Reeperbahn Comedy Club',
-    // TODO: Ticketlink fehlt (VVK läuft lt. Tabelle, Link nicht auffindbar, zuletzt gesucht 05.12.2026)
-    // → „Tickets bald". Der Loop roger-ticketlinks sucht automatisch weiter.
-    // Adresse offen: Club spielt umbaubedingt zeitweise im St. Pauli Comedy Club.
+    // Event-Seite des Clubs (St. Pauli & Reeperbahn Comedy Club) nennt Hein-Hoyer-Straße 76, keine Uhrzeit
+    // (20:00 bleibt Annahme). Link von Konrad, 05.12.2026 – laut Seite ausverkauft.
+    street: 'Hein-Hoyer-Straße 76',
+    ticketUrl: 'https://www.stpaulicomedyclub.de/event-details/roger-g-tryout-tour-10-03-27',
+    soldOut: true,
   },
 ];
 
