@@ -124,6 +124,8 @@ export const tourDates: TourDate[] = [
     postalCode: '10435',
     // Eventim-Event 22309962 – gefunden über berlin.de/tickets (Ticketshop-Weiterleitung), ohne affiliate/utm.
     ticketUrl: 'https://www.eventim.de/noapp/event/22309962/',
+    // Ausverkauft: Eventim zeigt „zurzeit nicht verfügbar" (Konrad, 05.12.2026).
+    soldOut: true,
   },
   {
     date: '2027-03-10T20:00:00+01:00',

@@ -2,6 +2,9 @@
 //
 //   npm run tickets:missing            → lesbare Liste
 //   npm run tickets:missing -- --json  → JSON-Array (für ~/claude-cloud/loops/roger-ticketlinks/run.sh)
+//   npm run tickets:missing -- --availability [--json]
+//        → stattdessen die kommenden, als kaufbar geführten Shows MIT Link, deren Ausverkauft-Status niemand
+//          automatisch liefert (nur tour.ts, kein Gegenstück in System One) – der Loop lässt sie regelmäßig prüfen.
 //
 // Lädt die Termine genau wie der Build (tour.ts + System One live, loadShows) – SYSTEMONE_OFFLINE=1 bzw.
 // SYSTEMONE_FIXTURE wirken also auch hier. Gezählt wird eine Show, wenn sie noch nicht vorbei, nicht
@@ -68,10 +71,53 @@ export function findMissing(
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
+export interface AvailabilityCheck {
+  list: string;
+  day: string;
+  date: string;
+  city: string;
+  venue: string;
+  ticketUrl: string;
+}
+
+/**
+ * Shows, die als kaufbar angezeigt werden, deren Ausverkauft-Status aber nur von Hand gepflegt wird:
+ * kommend, nicht abgesagt, nicht ausverkauft, mit Ticketlink und OHNE Gegenstück in System One
+ * (System-One-Shows bringen `soldOut` vom Management selbst mit).
+ */
+export function findAvailabilityChecks(
+  lists: Array<{ list: string; dates: TourDate[] }>,
+  systemOne: TourDate[],
+  now: Date = BUILD_NOW
+): AvailabilityCheck[] {
+  const out: AvailabilityCheck[] = [];
+  for (const { list, dates } of lists) {
+    for (const d of dates) {
+      if (!d.ticketUrl || d.cancelled || d.soldOut || isPast(d.date, now)) continue;
+      if (systemOne.some((a) => sameShow(a, d))) continue;
+      out.push({ list, day: d.date.slice(0, 10), date: d.date, city: d.city, venue: d.venue, ticketUrl: d.ticketUrl });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const json = process.argv.includes('--json');
   // Build-Log-Zeilen von loadShows nach stderr, damit stdout reines JSON bleibt
   const shows = await loadShows({ log: (m) => console.error(m), warn: (m) => console.error(m) });
+  if (process.argv.includes('--availability')) {
+    const checks = findAvailabilityChecks(
+      [
+        { list: 'Try Out', dates: shows.tryout },
+        { list: 'So Freunde!', dates: shows.soFreunde },
+        { list: 'Abgeblasen', dates: shows.abgeblasen },
+      ],
+      shows.systemOne
+    );
+    if (json) console.log(JSON.stringify(checks, null, 2));
+    else for (const c of checks) console.log(`${c.day}  ${c.city} – ${c.venue}  [${c.list}]  ${c.ticketUrl}`);
+    process.exit(0);
+  }
   const missing = findMissing([
     { list: 'Try Out', dates: shows.tryout, local: tourDates },
     { list: 'So Freunde!', dates: shows.soFreunde, local: soFreundeDates },

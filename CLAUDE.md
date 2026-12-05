@@ -171,4 +171,9 @@ nach jeder gespielten Show neu deployen.
   Links einen Sonnet-Job ein (`job-prompt.md`). Der recherchiert (Erstverkauf, nie Zweitmarkt), trägt ein, pusht und
   deployt (`deploy.sh`, force=true) – Freigabe Konrad 05.12.2026. Je Show Wiederholung nach 3/6/12/14 Tagen
   (`state/attempts.json`), Rückfrage an Konrad ab dem 3. erfolglosen Versuch.
+- Ausverkauft-Status (seit 05.12.2026, nach Berlin: Kaufbutton trotz „nicht verfügbar" bei Eventim):
+  `npm run tickets:missing -- --availability [--json]` listet kaufbar geführte Shows, deren Status nur von Hand gepflegt
+  wird (tour.ts ohne System-One-Gegenstück). Der Loop lässt sie alle 3 Tage im selben Sonnet-Job prüfen (Aufgabe B):
+  `soldOut: true` nur mit klarem Beleg (Schoneberg, Spielstätte, Veranstalter). Eventim/Ticketmaster sind von hier nicht
+  lesbar (403, WebFetch läuft ins Timeout) – dort Gesehenes bitte direkt melden.
 - Bewährter Weg trotz Eventim-403: berlin.de/tickets → `<Show-Seite>/ticketshop/` leitet auf das Eventim-Event weiter.

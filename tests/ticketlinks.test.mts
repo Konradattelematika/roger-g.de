@@ -1,7 +1,7 @@
 // Tests für scripts/missing-ticketlinks.mts (Grundlage des Loops roger-ticketlinks).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findMissing } from '../scripts/missing-ticketlinks.mts';
+import { findAvailabilityChecks, findMissing } from '../scripts/missing-ticketlinks.mts';
 import type { TourDate } from '../src/data/tour.ts';
 
 const now = new Date('2027-01-10T12:00:00+01:00');
@@ -45,4 +45,18 @@ test('findMissing: nennt bei System-One-Shows die System-One-ID (nur bei eindeut
       ['Ulm', 'systemone', undefined],
     ]
   );
+});
+
+test('findAvailabilityChecks: nur kaufbar geführte tour.ts-Shows mit Link ohne System-One-Gegenstück', () => {
+  const dates = [
+    d({ date: '2027-01-08T20:00:00+01:00', city: 'Berlin', ticketUrl: 'https://t.example/b' }), // vorbei
+    d({ date: '2027-02-01T20:00:00+01:00', city: 'Kiel', ticketUrl: 'https://t.example/k' }), // prüfen
+    d({ date: '2027-02-02T20:00:00+01:00', city: 'Ulm', ticketUrl: 'https://t.example/u', soldOut: true }),
+    d({ date: '2027-02-03T20:00:00+01:00', city: 'Jena', ticketUrl: 'https://t.example/j', cancelled: true }),
+    d({ date: '2027-02-04T20:00:00+01:00', city: 'Gera' }), // kein Link → Sache von findMissing
+    d({ date: '2027-02-05T20:00:00+01:00', city: 'Bonn', ticketUrl: 'https://t.example/bo' }), // System One kennt sie
+  ];
+  const systemOne = [d({ date: '2027-02-05T19:00:00+01:00', city: 'Bonn' })];
+  const out = findAvailabilityChecks([{ list: 'So Freunde!', dates }], systemOne, now);
+  assert.deepEqual(out.map((c) => [c.city, c.ticketUrl]), [['Kiel', 'https://t.example/k']]);
 });
