@@ -35,7 +35,7 @@ import {
   mapResponse,
   mergeDates,
 } from '../lib/systemone.ts';
-import type { ApiTourDate, ExtraList, SystemOneResponse, SystemOneShow } from '../lib/systemone.ts';
+import type { ExtraList, ShowMetaMap, SystemOneResponse, SystemOneShow } from '../lib/systemone.ts';
 
 export interface Shows {
   tryout: TourDate[];
@@ -44,8 +44,8 @@ export interface Shows {
   abgeblasen: TourDate[];
   /** Programme, die weder Try Out, So Freunde noch Abgeblasen sind (z. B. eine neue Tour) */
   other: ExtraList[];
-  /** Die gelesenen System-One-Shows mit ID, vor dem Zusammenführen (für scripts/missing-ticketlinks.mts) */
-  systemOne: ApiTourDate[];
+  /** Interne Notiz je Karte: zugeordneter System-One-Datensatz (ID, ausdrücklicher Status), tour.ts-Anteil */
+  meta: ShowMetaMap;
   /** Woher die System-One-Daten stammen: live | snapshot | fixture (Testdaten) */
   source: 'live' | 'snapshot' | 'fixture';
   apiCount: number;
@@ -98,19 +98,31 @@ export function buildShows(
 ): Shows {
   // Jede Warnung aus mapResponse steht für einen übersprungenen Datensatz.
   let skipped = 0;
-  const mapped = mapResponse(raw, SYSTEMONE_ARTIST_ID, (message) => {
+  const api = mapResponse(raw, SYSTEMONE_ARTIST_ID, (message) => {
     skipped++;
     warn(message);
   });
-  // Nachgetragene Ticketlinks (tour.ts ticketLinkFallbacks) hängen an der System-One-Show-ID –
-  // deshalb VOR dem Zusammenführen, solange jede Show ihre ID noch trägt.
-  const api = applyTicketFallbacks(mapped, fallbacks, warn);
+  // Zuordnung Karte → System-One-Datensatz merken (für Ticketlink-Nachträge und tickets:missing)
+  const meta: ShowMetaMap = new Map();
+  const other = groupOther(api, meta);
+  // Nachgetragene Ticketlinks erst NACH dem Merge: System One > tour.ts > Nachtrag (applyTicketFallbacks)
+  const lists = applyTicketFallbacks(
+    {
+      tryout: mergeDates(tourDates, api.filter((a) => a.list === 'tryout'), warn, meta),
+      soFreunde: mergeDates(soFreundeDates, api.filter((a) => a.list === 'soFreunde'), warn, meta),
+      abgeblasen: mergeDates(abgeblasenDates, api.filter((a) => a.list === 'abgeblasen'), warn, meta),
+      ...Object.fromEntries(other.map((o, i) => [`other${i}`, o.dates])),
+    } as Record<string, TourDate[]>,
+    meta,
+    fallbacks,
+    warn
+  );
   return {
-    tryout: mergeDates(tourDates, api.filter((a) => a.list === 'tryout'), warn),
-    soFreunde: mergeDates(soFreundeDates, api.filter((a) => a.list === 'soFreunde'), warn),
-    abgeblasen: mergeDates(abgeblasenDates, api.filter((a) => a.list === 'abgeblasen'), warn),
-    other: groupOther(api),
-    systemOne: api,
+    tryout: lists.tryout,
+    soFreunde: lists.soFreunde,
+    abgeblasen: lists.abgeblasen,
+    other: other.map((o, i) => ({ ...o, dates: lists[`other${i}`] })),
+    meta,
     source,
     apiCount: api.length,
     skipped,

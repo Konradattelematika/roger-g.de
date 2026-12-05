@@ -301,9 +301,19 @@ function matchStrength(d: TourDate, a: TourDate): 0 | 1 | 2 {
 export function mergeDates(
   local: TourDate[],
   api: TourDate[],
-  warn: (message: string) => void = () => {}
+  warn: (message: string) => void = () => {},
+  meta?: ShowMetaMap
 ): TourDate[] {
   const merged: TourDate[] = local.map((d) => ({ ...d }));
+  for (const d of merged) meta?.set(d, { local: true });
+  const noteApi = (card: TourDate, a: TourDate, isLocal: boolean) => {
+    const f = a as Partial<ApiTourDate>;
+    meta?.set(card, {
+      local: isLocal,
+      ...(f.systemOneId !== undefined ? { systemOneId: f.systemOneId } : {}),
+      soldOutKnown: f.soldOutKnown === true,
+    });
+  };
   // Zuordnung API-Show → Index des tour.ts-Eintrags. Gesucht wird nur in `local`
   // (nie in frisch ergänzten API-Shows), jeder Index wird höchstens einmal vergeben.
   const partner = new Map<TourDate, number>();
@@ -334,6 +344,7 @@ export function mergeDates(
     const i = partner.get(a);
     if (i === undefined) {
       merged.push(fields);
+      noteApi(fields, a, false);
       // Gleicher Tag + Stadt wie ein nicht zugeordneter tour.ts-Eintrag, aber zu verschieden
       // zum Zusammenführen: beide Karten bleiben – im Build-Log darauf hinweisen.
       const near = local.findIndex((d, idx) => !taken.has(idx) && sameShow(d, a));
@@ -366,9 +377,26 @@ export function mergeDates(
     for (const k of Object.keys(merged[i]) as Array<keyof TourDate>) {
       if (merged[i][k] === undefined) delete merged[i][k];
     }
+    meta?.delete(old);
+    noteApi(merged[i], a, true);
   }
   return merged.sort((x, y) => new Date(x.date).getTime() - new Date(y.date).getTime());
 }
+
+/**
+ * Interne Notiz je fertiger Karte (nicht im Seitenmodell): aus welchem System-One-Datensatz sie beim Merge
+ * entstanden ist und ob ein tour.ts-Eintrag dazugehört. Die Karte selbst ist der Schlüssel – so muss niemand
+ * die Zuordnung später über Ort/Zeit erraten (zwei Programme zur selben Zeit im selben Haus bleiben getrennt).
+ */
+export interface ShowMeta {
+  /** Karte enthält einen tour.ts-Eintrag (allein oder zusammengeführt) */
+  local: boolean;
+  /** ID des zugeordneten System-One-Datensatzes */
+  systemOneId?: number;
+  /** Dieser Datensatz nennt den Verkaufsstatus ausdrücklich (true ODER false) */
+  soldOutKnown?: boolean;
+}
+export type ShowMetaMap = Map<TourDate, ShowMeta>;
 
 export interface ExtraList {
   /** Programmname aus System One, dient als Überschrift-Zusatz */
@@ -377,45 +405,64 @@ export interface ExtraList {
 }
 
 /** Shows, die keiner bestehenden Liste zugeordnet werden können, nach Programm gruppiert (Reihenfolge: früheste Show zuerst). */
-export function groupOther(api: ApiTourDate[]): ExtraList[] {
+export function groupOther(api: ApiTourDate[], meta?: ShowMetaMap): ExtraList[] {
   const groups = new Map<string, TourDate[]>();
   for (const a of api.filter((x) => x.list === 'other')) {
     const key = a.production || 'Neue Termine';
     groups.set(key, [...(groups.get(key) ?? []), a]);
   }
   return [...groups.entries()]
-    .map(([production, dates]) => ({ production, dates: mergeDates([], dates) }))
+    .map(([production, dates]) => ({ production, dates: mergeDates([], dates, () => {}, meta) }))
     .sort((a, b) => new Date(a.dates[0].date).getTime() - new Date(b.dates[0].date).getTime());
 }
 
 /**
- * Nachgetragene Ticketlinks (`ticketLinkFallbacks` in tour.ts) in die System-One-Shows einsetzen – VOR dem
- * Zusammenführen, denn sie hängen an der System-One-Show-ID (`systemOneId`), nicht an Ort/Zeit. Eine neue
- * Show (anderes Programm, Ersatz-Vorstellung, gleiche Zeit im selben Haus) hat eine neue ID und erbt den
- * Link deshalb nie. Gesetzt wird nur, wenn die Show keinen eigenen Link hat, nicht abgesagt ist und noch
- * am eingetragenen Tag stattfindet (verlegt → nicht setzen, Link neu prüfen). Alles andere meldet `warn`;
- * solche Einträge aus tour.ts entfernen. Verändert die Eingabe nicht.
+ * Nachgetragene Ticketlinks (`ticketLinkFallbacks` in tour.ts) in die fertigen Karten einsetzen – NACH dem
+ * Merge, damit die Rangfolge stimmt: Link aus System One > Link aus tour.ts > nachgetragener Link.
+ * Zuordnung über die System-One-ID der Karte (`meta`, von mergeDates/groupOther gefüllt): eine neue Show
+ * (anderes Programm, Ersatz-Vorstellung) hat eine neue ID und erbt den Link nie. Gesetzt wird nur, wenn die
+ * Karte noch am eingetragenen Tag, in derselben Stadt und derselben Spielstätte stattfindet, nicht abgesagt
+ * ist und keinen Link hat. Alles andere (verlegt, Spielstätte gewechselt, abgesagt, schon versorgt, nicht
+ * gefunden, doppelt) meldet `warn` – dann den Eintrag prüfen/entfernen. Verändert die Eingabe nicht.
  */
-export function applyTicketFallbacks(
-  api: ApiTourDate[],
+export function applyTicketFallbacks<T extends Record<string, TourDate[]>>(
+  lists: T,
+  meta: ShowMetaMap,
   fallbacks: TicketLinkFallback[],
   warn: (message: string) => void = () => {}
-): ApiTourDate[] {
-  const links = new Map<number, string>();
+): T {
+  const cards = Object.values(lists).flat();
+  const links = new Map<TourDate, string>();
+  const seen = new Set<number>();
   for (const f of fallbacks) {
     const label = `${f.day} ${f.city} (System-One-ID ${f.systemOneId})`;
-    const hit = api.find((a) => a.systemOneId === f.systemOneId);
+    const hits = cards.filter((c) => meta.get(c)?.systemOneId === f.systemOneId);
+    const card = hits[0];
+    const probe: TourDate = { date: `${f.day}T00:00:00+00:00`, city: f.city, venue: f.venue };
     let problem = '';
-    if (!hit) problem = 'Show nicht (mehr) in System One';
-    else if (hit.date.slice(0, 10) !== f.day) problem = `Show auf ${hit.date.slice(0, 10)} verlegt – Link neu prüfen`;
-    else if (hit.cancelled) problem = 'Show abgesagt';
-    else if (hit.ticketUrl) problem = 'System One liefert inzwischen selbst einen Link';
-    else if (links.has(f.systemOneId)) problem = 'doppelter Eintrag';
+    if (seen.has(f.systemOneId)) problem = 'doppelter Eintrag';
+    else if (!card) problem = 'Show nicht (mehr) in System One';
+    else if (hits.length > 1) problem = 'ID mehrfach vergeben';
+    else if (card.date.slice(0, 10) !== f.day) problem = `Show auf ${card.date.slice(0, 10)} verlegt – Link neu prüfen`;
+    else if (!sameShow(card, probe) || !sameVenue(card, probe))
+      problem = `Show jetzt in ${card.city}, „${card.venue}“ statt „${f.venue}“ – Link neu prüfen`;
+    else if (card.cancelled) problem = 'Show abgesagt';
+    else if (card.ticketUrl) problem = 'Karte hat schon einen Link (System One oder tour.ts)';
+    seen.add(f.systemOneId);
     if (problem) {
       warn(`[ticketlinks] ${label}: nachgetragener Ticketlink nicht gesetzt (${problem}) – Eintrag in ticketLinkFallbacks (tour.ts) prüfen/entfernen.`);
       continue;
     }
-    links.set(f.systemOneId, f.ticketUrl);
+    links.set(card, f.ticketUrl);
   }
-  return api.map((a) => (links.has(a.systemOneId) ? { ...a, ticketUrl: links.get(a.systemOneId) } : a));
+  const out = {} as Record<string, TourDate[]>;
+  for (const [key, dates] of Object.entries(lists)) {
+    out[key] = dates.map((d) => {
+      if (!links.has(d)) return d;
+      const next = { ...d, ticketUrl: links.get(d) };
+      meta.set(next, meta.get(d)!);
+      return next;
+    });
+  }
+  return out as T;
 }

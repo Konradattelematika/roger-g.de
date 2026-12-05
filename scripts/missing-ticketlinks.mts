@@ -13,11 +13,10 @@
 //   tour.ts   → ticketUrl direkt im Eintrag in src/data/tour.ts setzen
 //   systemone → Eintrag in ticketLinkFallbacks (src/data/tour.ts) mit der hier genannten systemOneId anlegen
 import { loadShows } from '../src/data/shows.ts';
-import { abgeblasenDates, soFreundeDates, tourDates } from '../src/data/tour.ts';
+import type { Shows } from '../src/data/shows.ts';
 import type { TourDate } from '../src/data/tour.ts';
 import { BUILD_NOW, berlinDay, isPast } from '../src/lib/dates.ts';
-import { sameShow, sameVenue } from '../src/lib/systemone.ts';
-import type { ApiTourDate } from '../src/lib/systemone.ts';
+import type { ShowMetaMap } from '../src/lib/systemone.ts';
 
 export interface MissingTicketLink {
   list: string;
@@ -34,25 +33,33 @@ export interface MissingTicketLink {
   systemOneId?: number;
 }
 
-export function findMissing(
-  lists: Array<{ list: string; dates: TourDate[]; local: TourDate[] }>,
-  now: Date = BUILD_NOW,
-  systemOne: ApiTourDate[] = []
-): MissingTicketLink[] {
-  const today = berlinDay(now);
+type Lists = Array<{ list: string; dates: TourDate[] }>;
+
+/** Alle Terminlisten der Seite, inklusive der nach Programm gruppierten zusätzlichen Programme. */
+export function allLists(shows: Pick<Shows, 'tryout' | 'soFreunde' | 'abgeblasen' | 'other'>): Lists {
+  return [
+    { list: 'Try Out', dates: shows.tryout },
+    { list: 'So Freunde!', dates: shows.soFreunde },
+    { list: 'Abgeblasen', dates: shows.abgeblasen },
+    ...shows.other.map((o) => ({ list: o.production, dates: o.dates })),
+  ];
+}
+
+/** Verkauf läuft schon (kein Vorverkaufsstart bekannt oder er ist heute/vorbei, Berliner Tag). */
+const onSaleStarted = (d: TourDate, now: Date) => !d.onSale || d.onSale <= berlinDay(now);
+
+/**
+ * Kommende, kaufbare Shows ohne Ticketlink. Herkunft und System-One-ID kommen aus der Merge-Notiz (`meta`):
+ * enthält die Karte einen tour.ts-Eintrag, gehört der Link dorthin, sonst als Nachtrag mit der ID.
+ */
+export function findMissing(lists: Lists, meta: ShowMetaMap, now: Date = BUILD_NOW): MissingTicketLink[] {
   const out: MissingTicketLink[] = [];
-  for (const { list, dates, local } of lists) {
+  for (const { list, dates } of lists) {
     for (const d of dates) {
       if (d.ticketUrl || d.cancelled || d.soldOut || isPast(d.date, now)) continue;
-      if (d.onSale && d.onSale > today) continue; // VVK noch nicht gestartet – Link kommt meist mit System One
-      const fromTour = local.some((l) => sameShow(l, d));
-      // Die zusammengeführte Karte trägt keine ID mehr – Gegenstück in System One über Tag, Stadt,
-      // Spielstätte und Beginn suchen; nur ein eindeutiger Treffer wird genannt.
-      const ids = fromTour
-        ? []
-        : systemOne
-            .filter((a) => !a.ticketUrl && sameShow(a, d) && sameVenue(a, d) && a.date === d.date)
-            .map((a) => a.systemOneId);
+      if (!onSaleStarted(d, now)) continue; // VVK noch nicht gestartet – Link kommt meist mit System One
+      const m = meta.get(d);
+      const fromTour = m?.local ?? true;
       out.push({
         list,
         day: d.date.slice(0, 10),
@@ -64,7 +71,7 @@ export function findMissing(
         ...(d.timeUnknown ? { timeUnknown: true } : {}),
         ...(d.onSale ? { onSale: d.onSale } : {}),
         source: fromTour ? 'tour.ts' : 'systemone',
-        ...(ids.length === 1 ? { systemOneId: ids[0] } : {}),
+        ...(!fromTour && m?.systemOneId !== undefined ? { systemOneId: m.systemOneId } : {}),
       });
     }
   }
@@ -82,24 +89,16 @@ export interface AvailabilityCheck {
 
 /**
  * Shows, die als kaufbar angezeigt werden, deren Ausverkauft-Status aber nur von Hand gepflegt wird:
- * kommend, nicht abgesagt, nicht ausverkauft, mit Ticketlink – und ohne System-One-Datensatz, der den
- * Verkaufsstatus AUSDRÜCKLICH nennt (`soldOutKnown`, auch `false`). Nennt System One keinen Status, gilt laut
- * Merge-Regel weiter der Stand aus tour.ts – solche Shows werden also auch geprüft.
+ * kommend, Verkauf gestartet, nicht abgesagt, nicht ausverkauft, mit Ticketlink – und der beim Merge
+ * zugeordnete System-One-Datensatz nennt den Verkaufsstatus NICHT ausdrücklich (`soldOutKnown`). Ohne
+ * ausdrücklichen Status gilt laut Merge-Regel der tour.ts-Stand – solche Shows werden also geprüft.
  */
-export function findAvailabilityChecks(
-  lists: Array<{ list: string; dates: TourDate[] }>,
-  systemOne: ApiTourDate[],
-  now: Date = BUILD_NOW
-): AvailabilityCheck[] {
+export function findAvailabilityChecks(lists: Lists, meta: ShowMetaMap, now: Date = BUILD_NOW): AvailabilityCheck[] {
   const out: AvailabilityCheck[] = [];
   for (const { list, dates } of lists) {
     for (const d of dates) {
-      if (!d.ticketUrl || d.cancelled || d.soldOut || isPast(d.date, now)) continue;
-      // Der zur Karte zusammengeführte Datensatz: gleicher Tag + Stadt und dieselbe Beginnzeit oder Spielstätte
-      const feedStatus = systemOne.some(
-        (a) => a.soldOutKnown && sameShow(a, d) && (a.date === d.date || sameVenue(a, d))
-      );
-      if (feedStatus) continue;
+      if (!d.ticketUrl || d.cancelled || d.soldOut || isPast(d.date, now) || !onSaleStarted(d, now)) continue;
+      if (meta.get(d)?.soldOutKnown) continue;
       out.push({ list, day: d.date.slice(0, 10), date: d.date, city: d.city, venue: d.venue, ticketUrl: d.ticketUrl });
     }
   }
@@ -111,24 +110,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Build-Log-Zeilen von loadShows nach stderr, damit stdout reines JSON bleibt
   const shows = await loadShows({ log: (m) => console.error(m), warn: (m) => console.error(m) });
   if (process.argv.includes('--availability')) {
-    const checks = findAvailabilityChecks(
-      [
-        { list: 'Try Out', dates: shows.tryout },
-        { list: 'So Freunde!', dates: shows.soFreunde },
-        { list: 'Abgeblasen', dates: shows.abgeblasen },
-      ],
-      shows.systemOne
-    );
+    const checks = findAvailabilityChecks(allLists(shows), shows.meta);
     if (json) console.log(JSON.stringify(checks, null, 2));
     else for (const c of checks) console.log(`${c.day}  ${c.city} – ${c.venue}  [${c.list}]  ${c.ticketUrl}`);
     process.exit(0);
   }
-  const missing = findMissing([
-    { list: 'Try Out', dates: shows.tryout, local: tourDates },
-    { list: 'So Freunde!', dates: shows.soFreunde, local: soFreundeDates },
-    { list: 'Abgeblasen', dates: shows.abgeblasen, local: abgeblasenDates },
-    ...shows.other.map((o) => ({ list: o.production, dates: o.dates, local: [] })),
-  ], BUILD_NOW, shows.systemOne);
+  const missing = findMissing(allLists(shows), shows.meta);
   if (json) {
     console.log(JSON.stringify(missing, null, 2));
   } else if (missing.length === 0) {

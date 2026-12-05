@@ -163,17 +163,20 @@ nach jeder gespielten Show neu deployen.
 - `npm run tickets:missing [-- --json]` (`scripts/missing-ticketlinks.mts`) listet kommende, kaufbare Shows ohne Ticketlink
   (tour.ts + System One live; ausverkauft/abgesagt/VVK noch nicht gestartet zählen nicht).
 - Shows nur aus tour.ts bekommen den Link direkt im Eintrag. Für System-One-Shows ohne Link gibt es `ticketLinkFallbacks`
-  am Ende von `src/data/tour.ts`. Sie greifen nur, solange System One keinen eigenen Link liefert (`applyTicketFallbacks`
-  in `src/lib/systemone.ts`, läuft VOR dem Merge) und hängen an der System-One-Show-ID (`systemOneId`, nennt
-  `tickets:missing -- --json`): neue/ersetzte Shows erben den Link nie, verlegte/abgesagte bekommen ihn nicht;
-  solche und überflüssige Einträge meldet der Build-Log mit `[ticketlinks]`.
+  am Ende von `src/data/tour.ts`. Rangfolge: Link aus System One > tour.ts > Nachtrag (`applyTicketFallbacks` in
+  `src/lib/systemone.ts`, läuft NACH dem Merge). Nachträge hängen an der System-One-Show-ID (`systemOneId`, nennt
+  `tickets:missing -- --json`) und greifen nur bei gleichem Tag, gleicher Stadt und Spielstätte: neue/ersetzte,
+  verlegte, umgezogene oder abgesagte Shows bekommen ihn nicht; das und überflüssige Einträge meldet der Build-Log
+  mit `[ticketlinks]`. Die Zuordnung Karte → System-One-Datensatz merkt sich der Merge in `shows.meta`
+  (`ShowMetaMap`, nicht im Seitenmodell) – `tickets:missing` liest ID/Herkunft/Status daraus, nie über Ort/Zeit.
 - Skript-Loop `roger-ticketlinks` (`~/claude-cloud/loops/roger-ticketlinks/`, täglich 05:25 UTC): reiht nur bei fehlenden
   Links einen Sonnet-Job ein (`job-prompt.md`). Der recherchiert (Erstverkauf, nie Zweitmarkt), trägt ein, pusht und
   deployt (`deploy.sh`, force=true) – Freigabe Konrad 05.12.2026. Je Show Wiederholung nach 3/6/12/14 Tagen
   (`state/attempts.json`), Rückfrage an Konrad ab dem 3. erfolglosen Versuch.
 - Ausverkauft-Status (seit 05.12.2026, nach Berlin: Kaufbutton trotz „nicht verfügbar" bei Eventim):
   `npm run tickets:missing -- --availability [--json]` listet kaufbar geführte Shows, deren Status nur von Hand gepflegt
-  wird (kein System-One-Datensatz nennt den Verkaufsstatus ausdrücklich, `soldOutKnown`). Der Loop lässt sie alle 3 Tage im selben Sonnet-Job prüfen (Aufgabe B):
+  wird (der zugeordnete System-One-Datensatz nennt den Verkaufsstatus nicht ausdrücklich, `soldOutKnown`; alle Programme
+  inkl. `shows.other`; erst ab Vorverkaufsbeginn). Der Loop lässt sie alle 3 Tage im selben Sonnet-Job prüfen (Aufgabe B):
   `soldOut: true` nur mit klarem Beleg (Schoneberg, Spielstätte, Veranstalter). Eventim/Ticketmaster sind von hier nicht
   lesbar (403, WebFetch läuft ins Timeout) – dort Gesehenes bitte direkt melden.
 - Bewährter Weg trotz Eventim-403: berlin.de/tickets → `<Show-Seite>/ticketshop/` leitet auf das Eventim-Event weiter.
