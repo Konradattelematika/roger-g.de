@@ -82,19 +82,24 @@ export interface AvailabilityCheck {
 
 /**
  * Shows, die als kaufbar angezeigt werden, deren Ausverkauft-Status aber nur von Hand gepflegt wird:
- * kommend, nicht abgesagt, nicht ausverkauft, mit Ticketlink und OHNE Gegenstück in System One
- * (System-One-Shows bringen `soldOut` vom Management selbst mit).
+ * kommend, nicht abgesagt, nicht ausverkauft, mit Ticketlink – und ohne System-One-Datensatz, der den
+ * Verkaufsstatus AUSDRÜCKLICH nennt (`soldOutKnown`, auch `false`). Nennt System One keinen Status, gilt laut
+ * Merge-Regel weiter der Stand aus tour.ts – solche Shows werden also auch geprüft.
  */
 export function findAvailabilityChecks(
   lists: Array<{ list: string; dates: TourDate[] }>,
-  systemOne: TourDate[],
+  systemOne: ApiTourDate[],
   now: Date = BUILD_NOW
 ): AvailabilityCheck[] {
   const out: AvailabilityCheck[] = [];
   for (const { list, dates } of lists) {
     for (const d of dates) {
       if (!d.ticketUrl || d.cancelled || d.soldOut || isPast(d.date, now)) continue;
-      if (systemOne.some((a) => sameShow(a, d))) continue;
+      // Der zur Karte zusammengeführte Datensatz: gleicher Tag + Stadt und dieselbe Beginnzeit oder Spielstätte
+      const feedStatus = systemOne.some(
+        (a) => a.soldOutKnown && sameShow(a, d) && (a.date === d.date || sameVenue(a, d))
+      );
+      if (feedStatus) continue;
       out.push({ list, day: d.date.slice(0, 10), date: d.date, city: d.city, venue: d.venue, ticketUrl: d.ticketUrl });
     }
   }

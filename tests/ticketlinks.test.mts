@@ -47,16 +47,27 @@ test('findMissing: nennt bei System-One-Shows die System-One-ID (nur bei eindeut
   );
 });
 
-test('findAvailabilityChecks: nur kaufbar geführte tour.ts-Shows mit Link ohne System-One-Gegenstück', () => {
+test('findAvailabilityChecks: nur kaufbar geführte Shows mit Link, deren Status kein System-One-Datensatz ausdrücklich nennt', () => {
   const dates = [
     d({ date: '2027-01-08T20:00:00+01:00', city: 'Berlin', ticketUrl: 'https://t.example/b' }), // vorbei
-    d({ date: '2027-02-01T20:00:00+01:00', city: 'Kiel', ticketUrl: 'https://t.example/k' }), // prüfen
+    d({ date: '2027-02-01T20:00:00+01:00', city: 'Kiel', ticketUrl: 'https://t.example/k' }), // nur tour.ts → prüfen
     d({ date: '2027-02-02T20:00:00+01:00', city: 'Ulm', ticketUrl: 'https://t.example/u', soldOut: true }),
     d({ date: '2027-02-03T20:00:00+01:00', city: 'Jena', ticketUrl: 'https://t.example/j', cancelled: true }),
     d({ date: '2027-02-04T20:00:00+01:00', city: 'Gera' }), // kein Link → Sache von findMissing
-    d({ date: '2027-02-05T20:00:00+01:00', city: 'Bonn', ticketUrl: 'https://t.example/bo' }), // System One kennt sie
+    d({ date: '2027-02-05T20:00:00+01:00', city: 'Bonn', ticketUrl: 'https://t.example/bo' }),
   ];
-  const systemOne = [d({ date: '2027-02-05T19:00:00+01:00', city: 'Bonn' })];
-  const out = findAvailabilityChecks([{ list: 'So Freunde!', dates }], systemOne, now);
-  assert.deepEqual(out.map((c) => [c.city, c.ticketUrl]), [['Kiel', 'https://t.example/k']]);
+  const feed = (soldOutKnown: boolean) =>
+    [{ ...d({ date: '2027-02-05T20:00:00+01:00', city: 'Bonn' }), systemOneId: 7, soldOutKnown, soldOut: false }] as never;
+
+  // System One kennt Bonn, nennt aber KEINEN Verkaufsstatus → tour.ts-Stand gilt → Bonn wird geprüft
+  const noStatus = findAvailabilityChecks([{ list: 'So Freunde!', dates }], feed(false), now);
+  assert.deepEqual(noStatus.map((c) => c.city), ['Kiel', 'Bonn']);
+
+  // System One nennt den Status ausdrücklich (hier: false = nicht ausverkauft) → Feed-Angabe gilt, keine Prüfung
+  const withStatus = findAvailabilityChecks([{ list: 'So Freunde!', dates }], feed(true), now);
+  assert.deepEqual(withStatus.map((c) => [c.city, c.ticketUrl]), [['Kiel', 'https://t.example/k']]);
+
+  // Datensatz mit Status, aber andere Show am selben Tag (andere Zeit + Spielstätte) → Bonn trotzdem prüfen
+  const other = [{ ...d({ date: '2027-02-05T17:00:00+01:00', city: 'Bonn', venue: 'Anderes Haus' }), systemOneId: 8, soldOutKnown: true }] as never;
+  assert.deepEqual(findAvailabilityChecks([{ list: 'So Freunde!', dates }], other, now).map((c) => c.city), ['Kiel', 'Bonn']);
 });
