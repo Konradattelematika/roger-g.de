@@ -288,8 +288,10 @@ export interface TicketLinkFallback {
   /** Kalendertag der Show (Berlin), `YYYY-MM-DD` */
   day: string;
   city: string;
-  /** Nur nötig, wenn am selben Tag in derselben Stadt mehrere Shows laufen */
+  /** Nur nötig, wenn am selben Tag in derselben Stadt mehrere Shows laufen (sonst greift der Eintrag nicht) */
   venue?: string;
+  /** Beginn `HH:MM` – nötig, wenn dieselbe Spielstätte am Tag mehrere Vorstellungen hat */
+  time?: string;
   ticketUrl: string;
   /** Wo der Link gefunden wurde + Datum */
   source: string;

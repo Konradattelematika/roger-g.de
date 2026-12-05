@@ -597,3 +597,36 @@ test('applyTicketFallbacks: mit venue nur die passende von zwei Shows am selben 
   assert.equal(out.x[1].ticketUrl, 'https://t.example/g');
   assert.equal(a.ticketUrl, undefined); // Eingabe unverändert
 });
+
+test('applyTicketFallbacks: zwei Vorstellungen derselben Spielstätte in verschiedenen Listen – ohne time nichts setzen, mit time nur die eine', () => {
+  // 18 Uhr (Programm A) und 21 Uhr (Programm B) im selben Kölner Haus, beide ohne Link
+  const early: TourDate = { date: '2027-05-01T18:00:00+02:00', city: 'Köln', venue: 'E-Werk' };
+  const late: TourDate = { date: '2027-05-01T21:00:00+02:00', city: 'Köln', venue: 'E-Werk' };
+  const warnings: string[] = [];
+  const vague = applyTicketFallbacks(
+    { a: [early], b: [late] },
+    [{ day: '2027-05-01', city: 'Köln', venue: 'E-Werk', ticketUrl: 'https://t.example/18', source: 'Test' }],
+    (m) => warnings.push(m)
+  );
+  assert.equal(vague.a[0].ticketUrl, undefined);
+  assert.equal(vague.b[0].ticketUrl, undefined);
+  assert.match(warnings.join('\n'), /passt auf 2 Shows/);
+
+  const exact = applyTicketFallbacks({ a: [early], b: [late] }, [
+    { day: '2027-05-01', city: 'Köln', time: '18:00', ticketUrl: 'https://t.example/18', source: 'Test' },
+  ]);
+  assert.equal(exact.a[0].ticketUrl, 'https://t.example/18');
+  assert.equal(exact.b[0].ticketUrl, undefined);
+});
+
+test('applyTicketFallbacks: hat die einzige passende Show schon einen Link, bleibt er und der Eintrag wird gemeldet', () => {
+  const warnings: string[] = [];
+  const d: TourDate = { date: '2027-05-02T20:00:00+02:00', city: 'Ulm', venue: 'Roxy', ticketUrl: 'https://so.example/' };
+  const out = applyTicketFallbacks(
+    { x: [d] },
+    [{ day: '2027-05-02', city: 'Ulm', ticketUrl: 'https://t.example/u', source: 'Test' }],
+    (m) => warnings.push(m)
+  );
+  assert.equal(out.x[0].ticketUrl, 'https://so.example/');
+  assert.match(warnings.join('\n'), /nicht gebraucht/);
+});
