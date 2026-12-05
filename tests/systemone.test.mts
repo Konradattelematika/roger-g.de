@@ -630,3 +630,29 @@ test('applyTicketFallbacks: hat die einzige passende Show schon einen Link, blei
   assert.equal(out.x[0].ticketUrl, 'https://so.example/');
   assert.match(warnings.join('\n'), /nicht gebraucht/);
 });
+
+test('applyTicketFallbacks: Absage + neue Vorstellung im selben Haus – der Link geht NICHT auf die neue Show über', () => {
+  // Fallback war für die einzige 18-Uhr-Show gedacht; dann: 18 Uhr abgesagt, neue 21-Uhr-Show ohne Link
+  const fb = [{ day: '2027-05-01', city: 'Köln', venue: 'E-Werk', ticketUrl: 'https://t.example/18', source: 'Test' }];
+  const before = applyTicketFallbacks({ x: [{ date: '2027-05-01T18:00:00+02:00', city: 'Köln', venue: 'E-Werk' }] }, fb);
+  assert.equal(before.x[0].ticketUrl, 'https://t.example/18');
+
+  const warnings: string[] = [];
+  const cancelled: TourDate = { date: '2027-05-01T18:00:00+02:00', city: 'Köln', venue: 'E-Werk', cancelled: true };
+  const replacement: TourDate = { date: '2027-05-01T21:00:00+02:00', city: 'Köln', venue: 'E-Werk' };
+  const after = applyTicketFallbacks({ a: [cancelled], b: [replacement] }, fb, (m) => warnings.push(m));
+  assert.equal(after.a[0].ticketUrl, undefined);
+  assert.equal(after.b[0].ticketUrl, undefined);
+  assert.match(warnings.join('\n'), /passt auf 2 Shows/);
+
+  // Nur noch die abgesagte Show passt (time gesetzt) → kein Link, Eintrag als überflüssig gemeldet
+  const w2: string[] = [];
+  const pinned = applyTicketFallbacks(
+    { a: [cancelled], b: [replacement] },
+    [{ ...fb[0], time: '18:00' }],
+    (m) => w2.push(m)
+  );
+  assert.equal(pinned.a[0].ticketUrl, undefined);
+  assert.equal(pinned.b[0].ticketUrl, undefined);
+  assert.match(w2.join('\n'), /nicht gebraucht/);
+});

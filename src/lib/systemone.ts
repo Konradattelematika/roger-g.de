@@ -392,9 +392,10 @@ export function groupOther(api: ApiTourDate[]): ExtraList[] {
  * Nachgetragene Ticketlinks (`ticketLinkFallbacks` in tour.ts) in die fertigen Listen einsetzen –
  * nur bei Shows OHNE eigenen Link (System One bzw. tour.ts-Eintrag gewinnt immer). Zuordnung über
  * Kalendertag + Stadt (wie beim Merge); `venue` (dieselbe Spielstätte) und `time` (Beginn HH:MM)
- * grenzen weiter ein. Ein Fallback greift nur, wenn über ALLE Listen genau EINE nicht abgesagte Show
- * passt – bei mehreren (z. B. 18- und 21-Uhr-Vorstellung) wird nichts gesetzt und `warn` verlangt
- * `venue`/`time`. Einträge, die nichts (mehr) bewirken, meldet `warn` ebenfalls (Show weg/verlegt
+ * grenzen weiter ein. Ein Fallback greift nur, wenn über ALLE Listen genau EINE Show passt – abgesagte
+ * zählen bei dieser Zuordnung mit, damit eine Ersatz-Vorstellung nie den Link einer abgesagten erbt.
+ * Bei mehreren Treffern (z. B. 18- und 21-Uhr-Vorstellung) wird nichts gesetzt und `warn` verlangt
+ * `venue`/`time`; ist der eine Treffer abgesagt, bekommt er keinen Link. Einträge, die nichts (mehr) bewirken, meldet `warn` ebenfalls (Show weg/verlegt
  * oder System One liefert inzwischen selbst einen Link) – dann aus tour.ts löschen.
  * Verändert die Listen nicht, sondern gibt neue zurück.
  */
@@ -406,7 +407,6 @@ export function applyTicketFallbacks<T extends Record<string, TourDate[]>>(
   const matches = (f: TicketLinkFallback, d: TourDate): boolean => {
     const probe: TourDate = { date: `${f.day}T00:00:00+00:00`, city: f.city, venue: f.venue ?? d.venue };
     return (
-      !d.cancelled &&
       sameShow(d, probe) &&
       (!f.venue || sameVenue(d, probe)) &&
       (!f.time || d.date.slice(11, 16) === f.time)
@@ -422,7 +422,7 @@ export function applyTicketFallbacks<T extends Record<string, TourDate[]>>(
         `[ticketlinks] ${label}: nachgetragener Ticketlink passt auf ${hits.length} Shows – nicht gesetzt. ` +
           `In ticketLinkFallbacks (tour.ts) venue und/oder time ergänzen.`
       );
-    } else if (hits.length === 0 || hits[0].ticketUrl || target.has(hits[0])) {
+    } else if (hits.length === 0 || hits[0].cancelled || hits[0].ticketUrl || target.has(hits[0])) {
       warn(
         `[ticketlinks] ${label}: nachgetragener Ticketlink wird nicht gebraucht (Show nicht gefunden, ` +
           `abgesagt, hat schon einen Link oder doppelter Eintrag) – Eintrag in ticketLinkFallbacks (tour.ts) entfernen.`
